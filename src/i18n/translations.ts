@@ -1,0 +1,403 @@
+export type Lang = 'tr' | 'en';
+
+export interface Translations {
+  hubName: string;
+  hubSubtitle: string;
+  devicesLabel: string;
+  languageLabel: string;
+  linuxPermission: string;
+  connect: string;
+  disconnect: string;
+  refresh: string;
+  apply: string;
+  applying: string;
+  sidebar: {
+    radusName: string;
+    lyraName: string;
+    disconnected: string;
+    wireless: string;
+    wiredCharging: string;
+    wiredFull: string;
+    sleeping: string;
+    connected: string;
+    ready: string;
+  };
+  radus: {
+    title: string;
+    wirelessBadge: string;
+    wiredBadge: string;
+    connectTitle: string;
+    connectBody: string;
+    connectButton: string;
+    linuxGuideButton: string;
+    webhidMissingTitle: string;
+    webhidMissingBody: string;
+    asleepTitle: string;
+    asleepBody: string;
+    retry: string;
+    savedBanner: string;
+    errorPrefix: string;
+  };
+  charge: {
+    chargingTitle: string;
+    chargingElevatedSub: string;
+    chargingDirectSub: string;
+    chargingBadge: string;
+    fullTitle: string;
+    fullSub: string;
+    fullBadge: string;
+    wirelessTitle: string;
+    wirelessSub: string;
+    sleepingTitle: string;
+    sleepingSub: string;
+  };
+  dpi: {
+    title: string;
+    subtitle: string;
+    stageCount: string;
+    stageLabel: string;
+    activeTag: string;
+    colorLabel: string;
+    syncedNote: string;
+    unsavedNote: string;
+  };
+  polling: {
+    title: string;
+    subtitle: string;
+  };
+  power: {
+    title: string;
+    subtitle: string;
+    sleepLabel: string;
+    moveWakeup: string;
+    moveWakeupHint: string;
+    debounceLabel: string;
+    sleepOptions: Record<number, string>;
+  };
+  lyra: {
+    title: string;
+    connectedBadge: string;
+    disconnectedBadge: string;
+    layoutBadge: string;
+    connectBtn: string;
+    disconnectBtn: string;
+    testerTitle: string;
+    testerSubtitle: string;
+    nkroLabel: string;
+    testedLabel: string;
+    lastKeyLabel: string;
+    resetBtn: string;
+    guideTitle: string;
+    guideSubtitle: string;
+    connectionStatusTitle: string;
+    connectionReadySub: string;
+    connectionIdleSub: string;
+  };
+  errors: {
+    WEBHID_UNSUPPORTED: string;
+    NO_DEVICE_SELECTED: string;
+    INTERFACE_NOT_FOUND: string;
+    IDLE_NO_REPLY: string;
+    ASLEEP: string;
+    TIMEOUT: string;
+    CHECKSUM_ERROR: string;
+    DISCONNECTED: string;
+    UNKNOWN: string;
+  };
+  linuxModal: {
+    title: string;
+    intro: string;
+    oneClickTitle: string;
+    oneClickBody: string;
+    oneClickButton: string;
+    installing: string;
+    installedBadge: string;
+    installedDone: string;
+    manualToggle: string;
+    step1: string;
+    step2: string;
+    step3: string;
+    browserNote: string;
+    copy: string;
+    copied: string;
+    close: string;
+  };
+}
+
+export const TRANSLATIONS: Record<Lang, Translations> = {
+  tr: {
+    hubName: 'GamePower Hub',
+    hubSubtitle: 'Sürücüsüz Kontrol',
+    devicesLabel: 'Cihazlar',
+    languageLabel: 'Dil',
+    linuxPermission: 'Linux Erişim İzni',
+    connect: 'Bağlan',
+    disconnect: 'Bağlantıyı Kes',
+    refresh: 'Yenile',
+    apply: 'Uygula',
+    applying: 'Uygulanıyor…',
+    sidebar: {
+      radusName: 'Radus',
+      lyraName: 'Lyra 60M',
+      disconnected: 'Bağlı Değil',
+      wireless: '2.4 GHz Kablosuz',
+      wiredCharging: 'USB Şarj Oluyor',
+      wiredFull: 'Şarj Tamamlandı',
+      sleeping: 'Uykuda',
+      connected: 'USB Bağlı',
+      ready: 'Tuş Testi Hazır',
+    },
+    radus: {
+      title: 'GamePower Radus',
+      wirelessBadge: '2.4 GHz Kablosuz',
+      wiredBadge: 'USB Kablolu',
+      connectTitle: 'GamePower Radus’u Bağla',
+      connectBody:
+        'Kablosuz alıcı veya USB kablo ile bağlı farenizi bir kez seçin. Bundan sonra kabloyu takıp çıkardığınızda cihaz otomatik olarak tanınır.',
+      connectButton: 'Fareyi Bağla',
+      linuxGuideButton: 'Linux Erişim İzni',
+      webhidMissingTitle: 'Bu tarayıcı cihaz bağlantısını desteklemiyor',
+      webhidMissingBody:
+        'Farenize doğrudan bağlanmak için Google Chrome, Brave, Edge veya Vivaldi tarayıcısı kullanın.',
+      asleepTitle: 'Fare şu anda uyku modunda',
+      asleepBody:
+        'Alıcı bağlı ancak fare uyuyor. Fareyi hafifçe hareket ettirin ve "Yenile"ye tıklayın.',
+      retry: 'Yenile',
+      savedBanner: 'Ayarlar fare belleğine kaydedildi.',
+      errorPrefix: 'Hata:',
+    },
+    charge: {
+      chargingTitle: 'Şarj Oluyor',
+      chargingElevatedSub: 'Son kablosuz pil: %{last} · USB gücü altında gerçek dolum devam ediyor',
+      chargingDirectSub: 'USB kablosu üzerinden şarj ediliyor · %{pct}',
+      chargingBadge: 'Aktif Şarj',
+      fullTitle: 'Şarj Tamamlandı · %100',
+      fullSub: 'USB güç beslemesi sabit · Kablosuz kullanıma hazır',
+      fullBadge: 'Tam Doldu',
+      wirelessTitle: 'Kablosuz Pil · %{pct}',
+      wirelessSub: '2.4 GHz alıcı üzerinden canlı pil seviyesi',
+      sleepingTitle: 'Son Bilinen Pil · %{pct}',
+      sleepingSub: 'Fare uykuda — uyandırmak için hareket ettirin',
+    },
+    dpi: {
+      title: 'DPI Kademeleri',
+      subtitle: 'Sensör hassasiyeti ve aktif kademe sayısı',
+      stageCount: 'Kademe',
+      stageLabel: 'Kademe',
+      activeTag: 'Aktif',
+      colorLabel: 'LED Rengi',
+      syncedNote: 'Cihaz belleği güncel',
+      unsavedNote: 'Kaydedilmemiş DPI değişikliği',
+    },
+    polling: {
+      title: 'Polling Rate',
+      subtitle: 'Bildirim sıklığı',
+    },
+    power: {
+      title: 'Güç & Debounce',
+      subtitle: 'Uyku yönetimi ve anahtar tepki süresi',
+      sleepLabel: 'Uyku Zaman Aşımı',
+      moveWakeup: 'Hareketle Uyandır',
+      moveWakeupHint: 'Sensör hareketiyle uyku modundan çıkar',
+      debounceLabel: 'Debounce Süresi',
+      sleepOptions: {
+        1: '10 sn',
+        3: '30 sn',
+        6: '1 dk',
+        12: '2 dk',
+        30: '5 dk',
+        60: '10 dk',
+        120: '20 dk',
+        180: '30 dk',
+      },
+    },
+    lyra: {
+      title: 'GamePower Lyra 60M',
+      connectedBadge: 'USB Bağlı',
+      disconnectedBadge: 'USB Bağlantısı Bekleniyor',
+      layoutBadge: '62 Tuş · %60',
+      connectBtn: 'Klavyeyi Bağla',
+      disconnectBtn: 'Bağlantıyı Kes',
+      testerTitle: 'Canlı Tuş Testi (62 Tuş · %60 Düzen)',
+      testerSubtitle: 'Fiziksel klavyeden tuşa basın veya diyagram üzerinden test edin',
+      nkroLabel: 'Anlık / Tepe',
+      testedLabel: 'Test Edilen',
+      lastKeyLabel: 'Son Tuş',
+      resetBtn: 'Sıfırla',
+      guideTitle: 'Bağlantı & FN Kısayolları Rehberi',
+      guideSubtitle: 'Klavyenin üzerindeki yerleşik aydınlatma ve fonksiyon kısayolları',
+      connectionStatusTitle: 'Klavye Bağlantı Durumu',
+      connectionReadySub: 'GamePower Lyra 60M USB üzerinden bağlı ve kullanıma hazır.',
+      connectionIdleSub:
+        'Canlı tuş testi hemen çalışır. Klavyeyi Hub’a tanıtmak için "Klavyeyi Bağla"ya tıklayın.',
+    },
+    errors: {
+      WEBHID_UNSUPPORTED: 'Tarayıcınız doğrudan cihaz bağlantısını desteklemiyor (Chrome/Brave kullanın).',
+      NO_DEVICE_SELECTED: 'Cihaz seçilmedi.',
+      INTERFACE_NOT_FOUND: 'Uygun cihaz arayüzü bulunamadı.',
+      IDLE_NO_REPLY: 'Fare boşta olduğu için yanıt vermedi. Fareyi hareket ettirip tekrar deneyin.',
+      ASLEEP: 'Fare uyku modunda. Uyandırmak için fareyi hareket ettirin.',
+      TIMEOUT: 'Cihaz yanıt vermedi. Bağlantıyı kontrol edip tekrar deneyin.',
+      CHECKSUM_ERROR: 'İletişim doğrulama hatası oluştu.',
+      DISCONNECTED: 'Cihaz bağlantısı kesildi.',
+      UNKNOWN: 'Beklenmeyen bir hata oluştu.',
+    },
+    linuxModal: {
+      title: 'Linux Erişim İzni Kurulumu',
+      intro:
+        'Linux sistemlerde tarayıcının fare ve klavyeye doğrudan erişebilmesi için tek seferlik erişim izni tanımlanmalıdır.',
+      oneClickTitle: 'Otomatik Tek Tık Kurulum',
+      oneClickBody:
+        'Aşağıdaki butona tıkladığınızda sisteminiz sizden yönetici şifresi isteyecek ve gerekli cihaz izinlerini otomatik ekleyecektir.',
+      oneClickButton: 'Tek Tıkla İzinleri Kur',
+      installing: 'Kuruluyor…',
+      installedBadge: 'İzinler Kurulu',
+      installedDone: 'İzinler kuruldu! Fare alıcısını veya USB kablosunu çıkarıp tekrar takın.',
+      manualToggle: 'Manuel Terminal Komutu',
+      step1: '1. İzin kuralını ekleyin:',
+      step2: '2. Kuralları yenileyin:',
+      step3: '3. Fare alıcısını veya USB kablosunu çıkarıp tekrar takın.',
+      browserNote: 'Not: Google Chrome, Brave, Edge veya Vivaldi tarayıcılarından birini kullanın.',
+      copy: 'Komutu Kopyala',
+      copied: 'Kopyalandı!',
+      close: 'Kapat',
+    },
+  },
+  en: {
+    hubName: 'GamePower Hub',
+    hubSubtitle: 'Driverless Control',
+    devicesLabel: 'Devices',
+    languageLabel: 'Language',
+    linuxPermission: 'Linux Permissions',
+    connect: 'Connect',
+    disconnect: 'Disconnect',
+    refresh: 'Refresh',
+    apply: 'Apply',
+    applying: 'Applying…',
+    sidebar: {
+      radusName: 'Radus',
+      lyraName: 'Lyra 60M',
+      disconnected: 'Not Connected',
+      wireless: '2.4 GHz Wireless',
+      wiredCharging: 'USB Charging',
+      wiredFull: 'Fully Charged',
+      sleeping: 'Sleeping',
+      connected: 'USB Connected',
+      ready: 'Key Tester Ready',
+    },
+    radus: {
+      title: 'GamePower Radus',
+      wirelessBadge: '2.4 GHz Wireless',
+      wiredBadge: 'USB Wired',
+      connectTitle: 'Connect GamePower Radus',
+      connectBody:
+        'Select your wireless receiver or wired mouse once. Switching between dongle and USB cable will happen automatically.',
+      connectButton: 'Connect Mouse',
+      linuxGuideButton: 'Linux Permissions',
+      webhidMissingTitle: 'This browser does not support device connections',
+      webhidMissingBody:
+        'Use Google Chrome, Brave, Edge, or Vivaldi to connect directly to your mouse.',
+      asleepTitle: 'Mouse is currently asleep',
+      asleepBody: 'The receiver is connected, but the mouse is asleep. Move it and click "Refresh".',
+      retry: 'Refresh',
+      savedBanner: 'Settings saved to mouse memory.',
+      errorPrefix: 'Error:',
+    },
+    charge: {
+      chargingTitle: 'Charging',
+      chargingElevatedSub: 'Last wireless battery: {last}% · Actively charging over USB',
+      chargingDirectSub: 'Charging over USB cable · {pct}%',
+      chargingBadge: 'Charging',
+      fullTitle: 'Charge Complete · 100%',
+      fullSub: 'USB power steady · Ready for wireless use',
+      fullBadge: 'Full',
+      wirelessTitle: 'Wireless Battery · {pct}%',
+      wirelessSub: 'Live battery level via 2.4 GHz receiver',
+      sleepingTitle: 'Last Known Battery · {pct}%',
+      sleepingSub: 'Mouse is sleeping — move it to wake up',
+    },
+    dpi: {
+      title: 'DPI Stages',
+      subtitle: 'Sensor sensitivity and active stage count',
+      stageCount: 'Stages',
+      stageLabel: 'Stage',
+      activeTag: 'Active',
+      colorLabel: 'LED Color',
+      syncedNote: 'Device memory up to date',
+      unsavedNote: 'Unsaved DPI changes',
+    },
+    polling: {
+      title: 'Polling Rate',
+      subtitle: 'Report rate frequency',
+    },
+    power: {
+      title: 'Power & Debounce',
+      subtitle: 'Sleep timeout and click response time',
+      sleepLabel: 'Sleep Timeout',
+      moveWakeup: 'Wake on Movement',
+      moveWakeupHint: 'Wake from sleep when sensor movement is detected',
+      debounceLabel: 'Debounce Time',
+      sleepOptions: {
+        1: '10 sec',
+        3: '30 sec',
+        6: '1 min',
+        12: '2 min',
+        30: '5 min',
+        60: '10 min',
+        120: '20 min',
+        180: '30 min',
+      },
+    },
+    lyra: {
+      title: 'GamePower Lyra 60M',
+      connectedBadge: 'USB Connected',
+      disconnectedBadge: 'Waiting for USB',
+      layoutBadge: '62 Keys · 60%',
+      connectBtn: 'Connect Keyboard',
+      disconnectBtn: 'Disconnect',
+      testerTitle: 'Live Key Tester (62-Key · 60% Layout)',
+      testerSubtitle: 'Press physical keys or click keys on the diagram to test',
+      nkroLabel: 'Live / Peak',
+      testedLabel: 'Tested',
+      lastKeyLabel: 'Last Key',
+      resetBtn: 'Reset',
+      guideTitle: 'Connection & FN Shortcuts Guide',
+      guideSubtitle: 'Built-in onboard lighting and function shortcuts',
+      connectionStatusTitle: 'Keyboard Connection Status',
+      connectionReadySub: 'GamePower Lyra 60M is connected over USB and ready.',
+      connectionIdleSub:
+        'Live key testing works right away. Click "Connect Keyboard" to pair Lyra with the Hub.',
+    },
+    errors: {
+      WEBHID_UNSUPPORTED: 'Your browser does not support WebHID (use Chrome or Brave).',
+      NO_DEVICE_SELECTED: 'No device was selected.',
+      INTERFACE_NOT_FOUND: 'Compatible device interface not found.',
+      IDLE_NO_REPLY: 'Mouse was idle and did not reply. Move it and try again.',
+      ASLEEP: 'Mouse is asleep. Move it to wake up.',
+      TIMEOUT: 'Device did not respond in time. Please check the connection.',
+      CHECKSUM_ERROR: 'Communication verification error.',
+      DISCONNECTED: 'Device disconnected.',
+      UNKNOWN: 'An unexpected error occurred.',
+    },
+    linuxModal: {
+      title: 'Linux Permission Setup',
+      intro:
+        'Linux requires a one-time permission rule so your browser can access your mouse and keyboard directly.',
+      oneClickTitle: 'Automatic 1-Click Setup',
+      oneClickBody:
+        'Click the button below to prompt for your system password and install device permissions automatically.',
+      oneClickButton: 'Install Permissions (1-Click)',
+      installing: 'Installing…',
+      installedBadge: 'Permissions Installed',
+      installedDone: 'Permissions installed! Unplug and replug your receiver or USB cable.',
+      manualToggle: 'Manual Terminal Command',
+      step1: '1. Add the permission rule:',
+      step2: '2. Reload rules:',
+      step3: '3. Unplug and replug the receiver or USB cable.',
+      browserNote: 'Note: Use Google Chrome, Brave, Edge, or Vivaldi.',
+      copy: 'Copy Command',
+      copied: 'Copied!',
+      close: 'Close',
+    },
+  },
+};

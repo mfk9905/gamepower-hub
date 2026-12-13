@@ -1,0 +1,88 @@
+name: Release GamePower Hub Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bin: gamepower-hub
+            artifact: GamePowerHub-linux-x64
+          - os: windows-latest
+            bin: gamepower-hub.exe
+            artifact: GamePowerHub-windows-x64.exe
+          - os: macos-latest
+            bin: gamepower-hub
+            artifact: GamePowerHub-macos-arm64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            launcher/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('launcher/Cargo.toml') }}
+
+      - name: Build frontend assets
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Build launcher binary
+        run: cargo build --release --manifest-path launcher/Cargo.toml
+
+      - name: Stage release binary
+        shell: bash
+        run: cp "launcher/target/release/${{ matrix.bin }}" "${{ matrix.artifact }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          generate_release_notes: true

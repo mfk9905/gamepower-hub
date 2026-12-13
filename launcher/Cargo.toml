@@ -1,0 +1,15 @@
+[package]
+name = "gamepower-hub"
+version = "2.0.0"
+edition = "2021"
+
+[dependencies]
+mime_guess = "2"
+rust-embed = "8"
+tiny_http = "0.12"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
