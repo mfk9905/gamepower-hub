@@ -270,6 +270,10 @@ export function App() {
             <KeyboardView
               connected={keyboard.connected}
               productName={keyboard.productName}
+              deviceInfo={keyboard.deviceInfo}
+              ledEffect={keyboard.ledEffect}
+              savingLed={keyboard.savingLed}
+              ledToastSeq={keyboard.ledToastSeq}
               errorMsg={keyboard.errorMsg}
               activeCodes={keyboard.activeCodes}
               testedCodes={keyboard.testedCodes}
@@ -280,6 +284,8 @@ export function App() {
               t={t}
               onConnect={keyboard.connect}
               onDisconnect={keyboard.disconnect}
+              onRefreshInfo={keyboard.refreshInfo}
+              onApplyLedEffect={keyboard.applyLedEffect}
               onToggleManualTest={keyboard.toggleManualTest}
               onResetTester={keyboard.resetTester}
             />

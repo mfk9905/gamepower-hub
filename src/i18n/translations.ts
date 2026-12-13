@@ -92,6 +92,23 @@ export interface Translations {
     connectionStatusTitle: string;
     connectionReadySub: string;
     connectionIdleSub: string;
+    lighting: {
+      title: string;
+      subtitle: string;
+      modeLabel: string;
+      colorLabel: string;
+      brightnessLabel: string;
+      speedLabel: string;
+      directionLabel: string;
+      dirLeft: string;
+      dirRight: string;
+      connectPrompt: string;
+      dark: string;
+      bright: string;
+      slow: string;
+      fast: string;
+      savedBanner: string;
+    };
   };
   errors: {
     WEBHID_UNSUPPORTED: string;
@@ -230,6 +247,24 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       connectionReadySub: 'GamePower Lyra 60M USB üzerinden bağlı ve kullanıma hazır.',
       connectionIdleSub:
         'Canlı tuş testi hemen çalışır. Klavyeyi Hub’a tanıtmak için "Klavyeyi Bağla"ya tıklayın.',
+      lighting: {
+        title: 'RGB Aydınlatma',
+        subtitle: 'Klavye üzerindeki 16 resmi aydınlatma efekti, renk, parlaklık ve hız ayarı',
+        modeLabel: 'Efekt Modu',
+        colorLabel: 'Renk',
+        brightnessLabel: 'Parlaklık',
+        speedLabel: 'Efekt Hızı',
+        directionLabel: 'Yön',
+        dirLeft: 'Sol',
+        dirRight: 'Sağ',
+        connectPrompt:
+          'Aydınlatma efektlerini ve renklerini canlı değiştirmek için klavyeyi bağlayın.',
+        dark: 'Koyu',
+        bright: 'Parlak',
+        slow: 'Yavaş',
+        fast: 'Hızlı',
+        savedBanner: 'Aydınlatma ayarı klavyeye uygulandı.',
+      },
     },
     errors: {
       WEBHID_UNSUPPORTED: 'Tarayıcınız doğrudan cihaz bağlantısını desteklemiyor (Chrome/Brave kullanın).',
@@ -367,6 +402,23 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       connectionReadySub: 'GamePower Lyra 60M is connected over USB and ready.',
       connectionIdleSub:
         'Live key testing works right away. Click "Connect Keyboard" to pair Lyra with the Hub.',
+      lighting: {
+        title: 'RGB Lighting',
+        subtitle: '16 official onboard lighting effects, colors, brightness, and speed',
+        modeLabel: 'Effect Mode',
+        colorLabel: 'Color',
+        brightnessLabel: 'Brightness',
+        speedLabel: 'Effect Speed',
+        directionLabel: 'Direction',
+        dirLeft: 'Left',
+        dirRight: 'Right',
+        connectPrompt: 'Connect your keyboard to customize lighting effects and colors live.',
+        dark: 'Low',
+        bright: 'Bright',
+        slow: 'Slow',
+        fast: 'Fast',
+        savedBanner: 'Lighting effect applied to keyboard.',
+      },
     },
     errors: {
       WEBHID_UNSUPPORTED: 'Your browser does not support WebHID (use Chrome or Brave).',

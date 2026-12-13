@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LYRA_ROWS } from '../keyboard/lyraLayout';
+import {
+  DEFAULT_LYRA_LED,
+  type LyraDeviceInfo,
+  type LyraLedEffect,
+} from '../keyboard/lyraProtocol';
 import { LyraTransport, isLyraKeyboardDevice } from '../keyboard/lyraTransport';
 
 const VALID_CODES = new Set(LYRA_ROWS.flat().map((k) => k.code));
@@ -17,6 +22,10 @@ export function useKeyboardController(isActiveView: boolean) {
 
   const [connected, setConnected] = useState(false);
   const [productName, setProductName] = useState<string>('GamePower Lyra 60M');
+  const [deviceInfo, setDeviceInfo] = useState<LyraDeviceInfo | null>(null);
+  const [ledEffect, setLedEffect] = useState<LyraLedEffect>(DEFAULT_LYRA_LED);
+  const [savingLed, setSavingLed] = useState(false);
+  const [ledToastSeq, setLedToastSeq] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [activeCodes, setActiveCodes] = useState<Set<string>>(() => new Set());
@@ -37,6 +46,16 @@ export function useKeyboardController(isActiveView: boolean) {
     }
   }, []);
 
+  const syncDeviceInfo = useCallback(async (t: LyraTransport) => {
+    try {
+      const info = await t.getDeviceInfo();
+      setDeviceInfo(info);
+      setLedEffect(info.led);
+    } catch {
+      // Some interfaces may not respond immediately; leave defaults if read fails
+    }
+  }, []);
+
   const attachDevice = useCallback(
     async (existing?: HIDDevice) => {
       await cleanup();
@@ -44,6 +63,7 @@ export function useKeyboardController(isActiveView: boolean) {
       const t = new LyraTransport();
       unsubDisconnectRef.current = t.onDisconnect(() => {
         setConnected(false);
+        setDeviceInfo(null);
       });
       transportRef.current = t;
       try {
@@ -52,15 +72,17 @@ export function useKeyboardController(isActiveView: boolean) {
         if (dev.productName) {
           setProductName(dev.productName);
         }
+        await syncDeviceInfo(t);
       } catch (err) {
         await cleanup();
         setConnected(false);
+        setDeviceInfo(null);
         if (err instanceof Error && err.message !== 'NO_DEVICE_SELECTED') {
           setErrorMsg(err.message);
         }
       }
     },
-    [cleanup]
+    [cleanup, syncDeviceInfo]
   );
 
   const connect = useCallback(async () => {
@@ -70,8 +92,34 @@ export function useKeyboardController(isActiveView: boolean) {
   const disconnect = useCallback(async () => {
     await cleanup();
     setConnected(false);
+    setDeviceInfo(null);
     setErrorMsg(null);
   }, [cleanup]);
+
+  const refreshInfo = useCallback(async () => {
+    const t = transportRef.current;
+    if (!t) return;
+    setErrorMsg(null);
+    await syncDeviceInfo(t);
+  }, [syncDeviceInfo]);
+
+  const applyLedEffect = useCallback(async (next: LyraLedEffect) => {
+    const t = transportRef.current;
+    if (!t) return;
+    setLedEffect(next);
+    setSavingLed(true);
+    setErrorMsg(null);
+    try {
+      const confirmed = await t.setLedEffect(next);
+      setDeviceInfo(confirmed);
+      setLedEffect(confirmed.led);
+      setLedToastSeq((n) => n + 1);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSavingLed(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!LyraTransport.isSupported()) return;
@@ -198,6 +246,10 @@ export function useKeyboardController(isActiveView: boolean) {
   return {
     connected,
     productName,
+    deviceInfo,
+    ledEffect,
+    savingLed,
+    ledToastSeq,
     errorMsg,
     activeCodes,
     testedCodes,
@@ -206,6 +258,8 @@ export function useKeyboardController(isActiveView: boolean) {
     lastPressMs,
     connect,
     disconnect,
+    refreshInfo,
+    applyLedEffect,
     toggleManualTest,
     resetTester,
   };
