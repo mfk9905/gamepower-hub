@@ -9,7 +9,6 @@ import {
   type LyraLedEffect,
 } from '../keyboard/lyraProtocol';
 import { LyraTransport } from '../keyboard/lyraTransport';
-import { AudioReactiveCard } from './AudioReactiveCard';
 import { LyraCustomRgbCard } from './LyraCustomRgbCard';
 
 type LyraTab = 'lighting' | 'customRgb' | 'tester';
@@ -36,9 +35,9 @@ interface KeyboardViewProps {
   onDisconnect: () => Promise<void>;
   onRefreshInfo: () => Promise<void>;
   onApplyLedEffect: (next: LyraLedEffect) => Promise<void>;
-  onSendLedSilent: (next: LyraLedEffect) => Promise<void>;
   onLoadCustomColors: () => Promise<void>;
-  onApplyCustomColors: (colors: Record<number, string>) => Promise<void>;
+  onApplyCustomColors: (colors: Record<number, string>, brightness?: number) => Promise<void>;
+  onApplyCustomBrightness: (brightness: number) => Promise<void>;
   onToggleManualTest: (code: string) => void;
   onResetTester: () => void;
 }
@@ -65,9 +64,9 @@ export function KeyboardView({
   onDisconnect,
   onRefreshInfo,
   onApplyLedEffect,
-  onSendLedSilent,
   onLoadCustomColors,
   onApplyCustomColors,
+  onApplyCustomBrightness,
   onToggleManualTest,
   onResetTester,
 }: KeyboardViewProps) {
@@ -360,15 +359,6 @@ export function KeyboardView({
               </>
             )}
           </section>
-
-          {/* Exclusive Audio Reactive Mode */}
-          <AudioReactiveCard
-            connected={connected}
-            currentEffect={ledEffect}
-            t={t}
-            onSendSilent={onSendLedSilent}
-            onRestoreEffect={onApplyLedEffect}
-          />
         </>
       )}
 
@@ -376,11 +366,13 @@ export function KeyboardView({
         <LyraCustomRgbCard
           connected={connected}
           customColors={customColors}
+          brightness={ledEffect.brightness}
           loading={loadingCustom}
           saving={savingCustom}
           t={t}
           onConnect={onConnect}
           onLoadFromKb={onLoadCustomColors}
+          onChangeBrightness={onApplyCustomBrightness}
           onApply={onApplyCustomColors}
         />
       )}

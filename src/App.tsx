@@ -1,10 +1,9 @@
-import { Activity, AlertTriangle, CheckCircle2, MousePointerClick, RefreshCw, Sliders } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Sliders } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ChargingCard } from './components/ChargingCard';
 import { DpiCard } from './components/DpiCard';
 import { KeyboardView } from './components/KeyboardView';
 import { LinuxSetupModal } from './components/LinuxSetupModal';
-import { MouseButtonsCard } from './components/MouseButtonsCard';
 import { MouseLabView } from './components/MouseLabView';
 import { PollingRateCard } from './components/PollingRateCard';
 import { PowerDebounceCard } from './components/PowerDebounceCard';
@@ -16,7 +15,7 @@ import { useMouseController } from './hooks/useMouseController';
 import { type Lang, TRANSLATIONS } from './i18n/translations';
 import { WebHidTransport } from './protocol/webhidTransport';
 
-type RadusTab = 'performance' | 'buttons' | 'lab';
+type RadusTab = 'performance' | 'lab';
 
 const LANG_STORAGE_KEY = 'gamepower-hub-lang';
 
@@ -177,14 +176,6 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  className={`subtab-btn ${radusTab === 'buttons' ? 'active' : ''}`}
-                  onClick={() => setRadusTab('buttons')}
-                >
-                  <MousePointerClick size={14} />
-                  {t.radus.tabs.buttons}
-                </button>
-                <button
-                  type="button"
                   className={`subtab-btn ${radusTab === 'lab' ? 'active' : ''}`}
                   onClick={() => setRadusTab('lab')}
                 >
@@ -309,17 +300,6 @@ export function App() {
                           </div>
                         </div>
                       )}
-
-                      {mouse.state.deviceInfo && radusTab === 'buttons' && (
-                        <MouseButtonsCard
-                          buttons={mouse.state.buttons}
-                          saving={mouse.state.savingSection === 'buttons'}
-                          disabled={controlsDisabled}
-                          lang={lang}
-                          t={t}
-                          onApply={mouse.applyButtons}
-                        />
-                      )}
                     </>
                   )}
                 </>
@@ -348,9 +328,9 @@ export function App() {
               onDisconnect={keyboard.disconnect}
               onRefreshInfo={keyboard.refreshInfo}
               onApplyLedEffect={keyboard.applyLedEffect}
-              onSendLedSilent={keyboard.setLedEffectSilent}
               onLoadCustomColors={keyboard.loadCustomColors}
               onApplyCustomColors={keyboard.applyCustomColors}
+              onApplyCustomBrightness={keyboard.applyCustomBrightness}
               onToggleManualTest={keyboard.toggleManualTest}
               onResetTester={keyboard.resetTester}
             />

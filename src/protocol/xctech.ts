@@ -1,5 +1,4 @@
 import type {
-  ButtonBinding,
   MouseDeviceInfo,
   MouseErrorCode,
   PollingRateHz,
@@ -12,6 +11,7 @@ import type {
 
 export const XCTECH_FILTERS: HIDDeviceFilter[] = [
   { vendorId: 0x249a, productId: 0x5c2f, usagePage: 0xff01, usage: 0x10 },
+  { vendorId: 0x248a, productId: 0x5c2f, usagePage: 0xff01, usage: 0x10 },
   { vendorId: 0x248a, productId: 0x5c2e, usagePage: 0xff01, usage: 0x10 },
   { vendorId: 0x248a, productId: 0x5d2e, usagePage: 0xff01, usage: 0x10 },
   { vendorId: 0x248a, productId: 0x5e2e, usagePage: 0xff01, usage: 0x10 },
@@ -23,7 +23,6 @@ export const CMD = {
   SET_DPI_COLORS: 0x04,
   SET_SENSOR: 0x06,
   SET_POWER: 0x07,
-  SET_BUTTONS: 0x09,
   GET_INFO: 0x10,
   INIT_PING: 0x11,
   GET_RATE: 0x12,
@@ -41,7 +40,6 @@ export const CMD_NAMES: Record<number, string> = {
   [CMD.SET_DPI_COLORS]: 'SET_DPI_COLORS',
   [CMD.SET_SENSOR]: 'SET_SENSOR',
   [CMD.SET_POWER]: 'SET_POWER',
-  [CMD.SET_BUTTONS]: 'SET_BUTTONS',
   [CMD.GET_INFO]: 'GET_INFO',
   [CMD.INIT_PING]: 'INIT_PING',
   [CMD.GET_RATE]: 'GET_RATE',
@@ -302,7 +300,11 @@ export function buildSetRatePayload(hz: PollingRateHz): Uint8Array {
   return new Uint8Array([rateToByte(hz)]);
 }
 
-export function parseDpi(buf: Uint8Array, sensorId: number): {
+export function parseDpi(
+  buf: Uint8Array,
+  sensorId: number,
+  fallbackStages?: number[]
+): {
   activeIndex: number;
   stageCount: number;
   stages: number[];
@@ -312,11 +314,20 @@ export function parseDpi(buf: Uint8Array, sensorId: number): {
   const activeIndex = Math.max(0, Math.min(stageCount - 1, (packed >> 4) & 0x0f));
   const stages: number[] = [];
 
+  // Wireless 2.4G offset-12 replies deliver bytes [0..19] of 0x13 (stages 1..4 intact; bytes >= 20 zero-padded)
+  const payloadLen = buf[3];
+  const truncated20 = payloadLen >= 0x19 && buf.subarray(20, 32).every((b) => b === 0);
+
   for (let i = 0; i < 6; i++) {
     const lo = buf[5 + i * 4];
     const hi = buf[6 + i * 4];
     const raw = lo | (hi << 8);
-    stages.push(decodeDpi(sensorId, raw));
+    if (truncated20 && i >= 4 && raw === 0) {
+      const fb = fallbackStages?.[i] ?? (i === 4 ? 6400 : 12000);
+      stages.push(clampDpi(sensorId, fb));
+    } else {
+      stages.push(decodeDpi(sensorId, raw));
+    }
   }
 
   return { activeIndex, stageCount, stages };
@@ -348,14 +359,20 @@ export function buildSetDpiPayload(
   return payload;
 }
 
-export function parseDpiColors(buf: Uint8Array): RgbColor[] {
+export function parseDpiColors(buf: Uint8Array, fallbackColors?: RgbColor[]): RgbColor[] {
   const colors: RgbColor[] = [];
+  const truncated20 = buf[3] >= 0x12 && buf.subarray(20, 32).every((b) => b === 0);
   for (let i = 0; i < 6; i++) {
-    colors.push({
-      r: buf[4 + i * 3] ?? 0,
-      g: buf[5 + i * 3] ?? 0,
-      b: buf[6 + i * 3] ?? 0,
-    });
+    if (truncated20 && i === 5) {
+      const fb = fallbackColors?.[5] ?? DEFAULT_DPI_COLORS[5];
+      colors.push({ ...fb });
+    } else {
+      colors.push({
+        r: buf[4 + i * 3] ?? 0,
+        g: buf[5 + i * 3] ?? 0,
+        b: buf[6 + i * 3] ?? 0,
+      });
+    }
   }
   return colors;
 }
@@ -404,112 +421,19 @@ export function parseStatusFrame(buf: Uint8Array): StatusFrame | null {
 export function parseSensor(buf: Uint8Array): SensorConfig {
   return {
     lodMm: buf[4] === 1 ? 1 : 2,
-    motionSync: buf[5] !== 0,
-    angleSnap: buf[6] !== 0,
+    angleSnap: buf[5] !== 0,
+    rippleControl: buf[6] !== 0,
+    extraByte3: buf[7] ?? 0,
+    extraByte4: buf[8] ?? 0,
   };
 }
 
 export function buildSetSensorPayload(cfg: SensorConfig): Uint8Array {
   return new Uint8Array([
     cfg.lodMm === 1 ? 1 : 2,
-    cfg.motionSync ? 1 : 0,
     cfg.angleSnap ? 1 : 0,
-    0,
-    0,
+    cfg.rippleControl ? 1 : 0,
+    cfg.extraByte3 ?? 0,
+    cfg.extraByte4 ?? 0,
   ]);
-}
-
-export const FACTORY_BUTTONS: ButtonBinding[] = [
-  { kind: 'mouse', b0: 0x10, b1: 0x01, b2: 0x00 }, // Left
-  { kind: 'mouse', b0: 0x10, b1: 0x02, b2: 0x00 }, // Right
-  { kind: 'mouse', b0: 0x10, b1: 0x04, b2: 0x00 }, // Middle
-  { kind: 'mouse', b0: 0x10, b1: 0x08, b2: 0x00 }, // Back
-  { kind: 'mouse', b0: 0x10, b1: 0x10, b2: 0x00 }, // Forward
-  { kind: 'dpi', b0: 0x40, b1: 0x01, b2: 0x00 },   // DPI Loop
-];
-
-export interface ButtonPresetDef {
-  id: string;
-  tr: string;
-  en: string;
-  binding: ButtonBinding;
-}
-
-export const BUTTON_PRESETS: ButtonPresetDef[] = [
-  { id: 'left', tr: 'Sol Tık', en: 'Left Click', binding: { kind: 'mouse', b0: 0x10, b1: 0x01, b2: 0x00 } },
-  { id: 'right', tr: 'Sağ Tık', en: 'Right Click', binding: { kind: 'mouse', b0: 0x10, b1: 0x02, b2: 0x00 } },
-  { id: 'middle', tr: 'Orta Tık', en: 'Middle Click', binding: { kind: 'mouse', b0: 0x10, b1: 0x04, b2: 0x00 } },
-  { id: 'back', tr: 'Geri', en: 'Back', binding: { kind: 'mouse', b0: 0x10, b1: 0x08, b2: 0x00 } },
-  { id: 'forward', tr: 'İleri', en: 'Forward', binding: { kind: 'mouse', b0: 0x10, b1: 0x10, b2: 0x00 } },
-  { id: 'scroll_up', tr: 'Yukarı Kaydır', en: 'Scroll Up', binding: { kind: 'wheel', b0: 0x20, b1: 0x01, b2: 0x00 } },
-  { id: 'scroll_down', tr: 'Aşağı Kaydır', en: 'Scroll Down', binding: { kind: 'wheel', b0: 0x20, b1: 0xff, b2: 0x00 } },
-  { id: 'scroll_left', tr: 'Sola Kaydır', en: 'Scroll Left', binding: { kind: 'mouse', b0: 0x10, b1: 0x00, b2: 0xf5 } },
-  { id: 'scroll_right', tr: 'Sağa Kaydır', en: 'Scroll Right', binding: { kind: 'mouse', b0: 0x10, b1: 0x00, b2: 0xf6 } },
-  { id: 'dpi_loop', tr: 'DPI Döngü', en: 'DPI Loop', binding: { kind: 'dpi', b0: 0x40, b1: 0x01, b2: 0x00 } },
-  { id: 'dpi_up', tr: 'DPI Artır (+)', en: 'DPI Up (+)', binding: { kind: 'dpi', b0: 0x40, b1: 0x02, b2: 0x00 } },
-  { id: 'dpi_down', tr: 'DPI Azalt (-)', en: 'DPI Down (-)', binding: { kind: 'dpi', b0: 0x40, b1: 0x03, b2: 0x00 } },
-  { id: 'play_pause', tr: 'Medya: Oynat / Duraklat', en: 'Media: Play / Pause', binding: { kind: 'media', b0: 0x80, b1: 0xcd, b2: 0x00 } },
-  { id: 'next_track', tr: 'Medya: Sonraki Parça', en: 'Media: Next Track', binding: { kind: 'media', b0: 0x80, b1: 0xb5, b2: 0x00 } },
-  { id: 'prev_track', tr: 'Medya: Önceki Parça', en: 'Media: Previous Track', binding: { kind: 'media', b0: 0x80, b1: 0xb6, b2: 0x00 } },
-  { id: 'vol_up', tr: 'Ses Artır (+)', en: 'Volume Up', binding: { kind: 'media', b0: 0x80, b1: 0xe9, b2: 0x00 } },
-  { id: 'vol_down', tr: 'Ses Azalt (-)', en: 'Volume Down', binding: { kind: 'media', b0: 0x80, b1: 0xea, b2: 0x00 } },
-  { id: 'mute', tr: 'Sesi Kapat (Mute)', en: 'Mute Audio', binding: { kind: 'media', b0: 0x80, b1: 0xe2, b2: 0x00 } },
-  { id: 'calc', tr: 'Hesap Makinesi', en: 'Calculator', binding: { kind: 'media', b0: 0x80, b1: 0x92, b2: 0x01 } },
-  { id: 'browser', tr: 'Tarayıcı', en: 'Web Browser', binding: { kind: 'media', b0: 0x80, b1: 0x23, b2: 0x02 } },
-  { id: 'disabled', tr: 'Devre Dışı', en: 'Disabled', binding: { kind: 'disabled', b0: 0x60, b1: 0x00, b2: 0x00 } },
-];
-
-export interface HidKeyOption {
-  usage: number;
-  label: string;
-}
-
-export const HID_KEY_OPTIONS: HidKeyOption[] = [
-  ...Array.from({ length: 26 }, (_, i) => ({
-    usage: 0x04 + i,
-    label: String.fromCharCode(65 + i),
-  })),
-  ...Array.from({ length: 9 }, (_, i) => ({
-    usage: 0x1e + i,
-    label: String(i + 1),
-  })),
-  { usage: 0x27, label: '0' },
-  { usage: 0x28, label: 'Enter' },
-  { usage: 0x29, label: 'Esc' },
-  { usage: 0x2a, label: 'Backspace' },
-  { usage: 0x2b, label: 'Tab' },
-  { usage: 0x2c, label: 'Space' },
-  { usage: 0x3a, label: 'F1' },
-  { usage: 0x3b, label: 'F2' },
-  { usage: 0x3c, label: 'F3' },
-  { usage: 0x3d, label: 'F4' },
-  { usage: 0x3e, label: 'F5' },
-  { usage: 0x3f, label: 'F6' },
-  { usage: 0x40, label: 'F7' },
-  { usage: 0x41, label: 'F8' },
-  { usage: 0x42, label: 'F9' },
-  { usage: 0x43, label: 'F10' },
-  { usage: 0x44, label: 'F11' },
-  { usage: 0x45, label: 'F12' },
-  { usage: 0x4f, label: '→' },
-  { usage: 0x50, label: '←' },
-  { usage: 0x51, label: '↓' },
-  { usage: 0x52, label: '↑' },
-];
-
-export function buildSetButtonsPacket(buttons: ButtonBinding[]): Uint8Array {
-  const pkt = new Uint8Array(32);
-  pkt[0] = CMD.SET_BUTTONS;
-  pkt[1] = 0x00;
-  pkt[2] = 0x01;
-  // Vendor quirk verified in docs/PROTOCOL.md: length byte MUST be 0x0F even though 18 bytes follow
-  pkt[3] = 0x0f;
-  for (let i = 0; i < 6; i++) {
-    const b = buttons[i] ?? FACTORY_BUTTONS[i];
-    pkt[4 + i * 3] = b.b0 & 0xff;
-    pkt[5 + i * 3] = b.b1 & 0xff;
-    pkt[6 + i * 3] = b.b2 & 0xff;
-  }
-  pkt[31] = computeChecksum(pkt);
-  return pkt;
 }

@@ -16,14 +16,22 @@ import {
 } from './xctech';
 
 const REPLY_TIMEOUT_MS = 3500;
+const WIRELESS_VENDOR_IDS = [0x249a, 0x248a];
+const WIRELESS_PRODUCT_ID = 0x5c2f;
 const WIRED_PRODUCT_IDS = [0x5c2e, 0x5d2e, 0x5e2e];
 
+export function isWirelessDevice(device: HIDDevice): boolean {
+  return WIRELESS_VENDOR_IDS.includes(device.vendorId) && device.productId === WIRELESS_PRODUCT_ID;
+}
+
 export function isXctechMouseDevice(device: HIDDevice): boolean {
-  const isWireless = device.vendorId === 0x249a && device.productId === 0x5c2f;
-  const isWired =
-    device.vendorId === 0x248a && WIRED_PRODUCT_IDS.includes(device.productId);
-  if (!isWireless && !isWired) return false;
-  return device.collections.some((c) => c.usagePage === 0xff01);
+  const wireless = isWirelessDevice(device);
+  const wired = device.vendorId === 0x248a && WIRED_PRODUCT_IDS.includes(device.productId);
+  if (!wireless && !wired) return false;
+  return (
+    device.collections.some((c) => c.usagePage === 0xff01 && c.usage === 0x10) ||
+    device.collections.some((c) => c.usagePage === 0xff01)
+  );
 }
 
 export class WebHidTransport implements MouseTransport {
@@ -41,6 +49,10 @@ export class WebHidTransport implements MouseTransport {
   private pendingReject: ((err: Error) => void) | null = null;
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
 
+  get hidDevice(): HIDDevice | null {
+    return this.device;
+  }
+
   get mode(): ConnectionMode {
     return this._mode;
   }
@@ -55,9 +67,11 @@ export class WebHidTransport implements MouseTransport {
     const matches = devices.filter(isXctechMouseDevice);
     if (matches.length === 0) return null;
 
-    // Prefer wired cable if both or cable attached, otherwise wireless receiver
+    // Prefer wired cable if attached, otherwise wireless receiver
     const wired = matches.find(
-      (d) => d.vendorId === 0x248a && d.collections.some((c) => c.usagePage === 0xff01 && c.usage === 0x10)
+      (d) =>
+        !isWirelessDevice(d) &&
+        d.collections.some((c) => c.usagePage === 0xff01 && c.usage === 0x10)
     );
     if (wired) return wired;
 
@@ -103,7 +117,7 @@ export class WebHidTransport implements MouseTransport {
 
     this.detachDeviceListeners();
     this.device = target;
-    this._mode = target.vendorId === 0x249a ? 'wireless' : 'wired';
+    this._mode = isWirelessDevice(target) ? 'wireless' : 'wired';
 
     target.addEventListener('inputreport', this.handleInputReport);
     navigator.hid.addEventListener('disconnect', this.handleHidDisconnect);
@@ -199,13 +213,34 @@ export class WebHidTransport implements MouseTransport {
       return;
     }
 
-    this.emitLog('RX', buf.subarray(0, 32));
-
+    // Standard frame at offset 0 (wired USB, receiver-local 0x10, and write ACKs)
     if (this.pendingCmd !== null && buf[0] === this.pendingCmd && this.pendingResolve) {
+      const normalized = buf.subarray(0, 32);
+      this.emitLog('RX', normalized);
       const resolve = this.pendingResolve;
       this.clearPending();
-      resolve(buf.subarray(0, 32));
+      resolve(normalized);
+      return;
     }
+
+    // 2.4 GHz receiver (249A:5C2F / 248A:5C2F) shifts relayed read replies by +12 bytes:
+    // bytes [0..7] carry the tail of the previous RF reply and [12..31] carry reply[0..19].
+    if (
+      this.pendingCmd !== null &&
+      buf[12] === this.pendingCmd &&
+      (buf[13] === 0x00 || buf[13] === 0x01 || buf[13] === 0x02) &&
+      this.pendingResolve
+    ) {
+      const aligned = new Uint8Array(32);
+      aligned.set(buf.subarray(12, 32), 0);
+      this.emitLog('RX', aligned, 'RF offset-12 aligned');
+      const resolve = this.pendingResolve;
+      this.clearPending();
+      resolve(aligned);
+      return;
+    }
+
+    this.emitLog('RX', buf.subarray(0, 32));
   };
 
   private handleHidDisconnect = (event: HIDConnectionEvent): void => {

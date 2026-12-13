@@ -1319,63 +1319,6 @@ input[type='range'].precision-slider::-moz-range-thumb {
   color: var(--on-surface);
 }
 
-/* Mouse Buttons Remapper */
-.button-map-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.button-map-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--outline-variant);
-  border-radius: 10px;
-  padding: 12px 14px;
-}
-
-.button-map-name {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 140px;
-}
-
-.button-map-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  justify-content: flex-end;
-}
-
-.mod-pill-group {
-  display: inline-flex;
-  gap: 4px;
-}
-
-.mod-pill {
-  padding: 5px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--outline-variant);
-  background: var(--surface-card);
-  color: var(--on-surface-variant);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.mod-pill.active {
-  background: var(--surface-high);
-  border-color: var(--primary);
-  color: var(--on-surface);
-}
-
 /* Mouse Lab (Hz + Double-click) */
 .lab-grid {
   display: grid;
@@ -1485,22 +1428,6 @@ input[type='range'].precision-slider::-moz-range-thumb {
   width: 60%;
   height: 3px;
   border-radius: 999px;
-}
-
-/* Audio Reactive Level Meter */
-.audio-meter-track {
-  width: 100%;
-  height: 10px;
-  border-radius: 9999px;
-  background: var(--surface);
-  border: 1px solid var(--outline-variant);
-  overflow: hidden;
-}
-
-.audio-meter-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--connected), var(--charging));
-  transition: width 60ms linear;
 }
 
 /* Modal */

@@ -48,17 +48,10 @@ export interface PowerConfig {
 
 export interface SensorConfig {
   lodMm: 1 | 2;
-  motionSync: boolean;
   angleSnap: boolean;
-}
-
-export type ButtonKind = 'mouse' | 'wheel' | 'dpi' | 'media' | 'keyboard' | 'disabled';
-
-export interface ButtonBinding {
-  kind: ButtonKind;
-  b0: number;
-  b1: number;
-  b2: number;
+  rippleControl: boolean;
+  extraByte3?: number;
+  extraByte4?: number;
 }
 
 export interface StatusFrame {

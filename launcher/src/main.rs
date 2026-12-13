@@ -15,6 +15,7 @@ const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const UDEV_RULES_PATH: &str = "/etc/udev/rules.d/50-gamepower-hub.rules";
 const UDEV_RULES_CONTENT: &str = "\
 KERNEL==\"hidraw*\", SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"249a\", ATTRS{idProduct}==\"5c2f\", TAG+=\"uaccess\"\n\
+KERNEL==\"hidraw*\", SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"248a\", ATTRS{idProduct}==\"5c2f\", TAG+=\"uaccess\"\n\
 KERNEL==\"hidraw*\", SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"248a\", ATTRS{idProduct}==\"5c2e\", TAG+=\"uaccess\"\n\
 KERNEL==\"hidraw*\", SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"248a\", ATTRS{idProduct}==\"5d2e\", TAG+=\"uaccess\"\n\
 KERNEL==\"hidraw*\", SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"248a\", ATTRS{idProduct}==\"5e2e\", TAG+=\"uaccess\"\n\
@@ -46,7 +47,13 @@ fn is_udev_installed() -> bool {
         return true;
     }
     match std::fs::read_to_string(UDEV_RULES_PATH) {
-        Ok(content) => content.contains("249a") && content.contains("32c2"),
+        Ok(content) => {
+            content.contains("249a")
+                && content.contains("248a")
+                && content.contains("5c2f")
+                && content.contains("32c2")
+                && content.contains("\"248a\", ATTRS{idProduct}==\"5c2f\"")
+        }
         Err(_) => false,
     }
 }
@@ -355,7 +362,17 @@ mod tests {
 
     #[test]
     fn udev_rules_cover_all_devices() {
-        for needle in ["249a", "5c2f", "248a", "5c2e", "5d2e", "5e2e", "32c2", "0015"] {
+        for needle in [
+            "249a",
+            "5c2f",
+            "248a",
+            "\"248a\", ATTRS{idProduct}==\"5c2f\"",
+            "5c2e",
+            "5d2e",
+            "5e2e",
+            "32c2",
+            "0015",
+        ] {
             assert!(
                 UDEV_RULES_CONTENT.contains(needle),
                 "missing {needle} in UDEV_RULES_CONTENT"

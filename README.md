@@ -8,18 +8,16 @@
 
 ## Özellikler / Features
 
-### GamePower Radus (`249A:5C2F` · `248A:5D2E / 5C2E / 5E2E`)
+### GamePower Radus (`249A:5C2F / 248A:5C2F` · `248A:5D2E / 5C2E / 5E2E`)
 - **DPI Kademeleri & LED Renkleri:** 1–6 arası kademe sayısı, aktif kademe seçimi, sensöre göre kademe başına DPI ve LED rengi ayarı, donanıma yazma sonrası geri okuma (read-back) doğrulaması.
-- **Polling Rate & Sensör Ayarları:** 125–1000 Hz raporlama hızı, **LOD (1 mm / 2 mm)**, **Motion Sync** ve **Angle Snapping**.
-- **6 Tuş Ataması:** Sol/Sağ/Orta/Geri/İleri/DPI tuşlarını medya, klavye kısayolu, kaydırma veya **DPI Artır / Azalt** olarak yeniden atama.
+- **Polling Rate & Sensör Ayarları:** 125–1000 Hz raporlama hızı, **LOD (1 mm / 2 mm)**, **Angle Snapping** ve **Ripple Control**.
 - **Güç & Debounce:** Uyku zamanlayıcısı (10 sn – 30 dk), hareketle uyandırma ve 0–20 ms tuş debounce ayarı.
-- **Kesintisiz Geçiş & Akıllı Şarj Takibi:** Kablosuz alıcı ↔ USB kablo geçişinde otomatik tanıma; USB şarjı sırasında son kablosuz pil yüzdesini hatırlayan akışkan şarj animasyonu, süre sayacı ve dolum tamamlandığında (`charging = 0`) "Şarj Tamamlandı · %100" durumu.
+- **Kesintisiz Geçiş & Akıllı Şarj Takibi:** Kablosuz alıcı ↔ USB kablo geçişinde otomatik tanıma ve uykudan otomatik uyanma; USB şarjı sırasında son kablosuz pil yüzdesini hatırlayan akışkan şarj animasyonu, süre sayacı ve dolum tamamlandığında (`charging = 0`) "Şarj Tamamlandı · %100" durumu.
 - **Canlı Fare Test Laboratuvarı:** Gerçek zamanlı Polling Rate (Hz) ölçer ve switch çift tıklama (double-click bounce) testi.
 
 ### GamePower Lyra 60M (`32C2:0015`)
 - **16 Resmi RGB Efekti & Kontroller:** 16 yerleşik efekt, 8 renk önayarı (Gökkuşağı dahil), parlaklık, hız ve yön kontrolü.
-- **Tuş Başına Özel RGB (Per-Key Mod 16):** 62 tuşu tek tek veya sürükleyerek boyama, hazır FPS/MOBA/Kodlama şablonları ve klavye belleğine kaydetme/okuma.
-- **Canlı Müzik / Ses Reaktif Modu:** Mikrofon veya tarayıcı sekme/sistem sesi ritmine göre canlı klavye aydınlatması.
+- **Tuş Başına Özel RGB (Per-Key Mod 16):** 62 tuşu tek tek veya sürükleyerek boyama, canlı **Arka Plan Rengi** ve **Parlaklık** ayarı, hazır FPS/MOBA/Kodlama şablonları ve klavye belleğine kaydetme/okuma.
 - **62 Tuşlu Canlı Tuş Testi & `FN` Rehberi:** %60 Türkçe Q yerleşimde anlık/tepe NKRO sayacı, basım süresi (`ms`) ve yerleşik `FN` kısayolları.
 
 ### Sıfır Kurulum Web & Çift Tıklanabilir Tek-Dosya Başlatıcı
@@ -44,6 +42,7 @@
    ```bash
    sudo tee /etc/udev/rules.d/50-gamepower-hub.rules <<'EOF'
    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="249a", ATTRS{idProduct}=="5c2f", TAG+="uaccess"
+   KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="248a", ATTRS{idProduct}=="5c2f", TAG+="uaccess"
    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="248a", ATTRS{idProduct}=="5c2e", TAG+="uaccess"
    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="248a", ATTRS{idProduct}=="5d2e", TAG+="uaccess"
    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="248a", ATTRS{idProduct}=="5e2e", TAG+="uaccess"

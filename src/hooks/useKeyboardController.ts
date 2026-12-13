@@ -19,7 +19,6 @@ export function useKeyboardController(isActiveView: boolean) {
   const transportRef = useRef<LyraTransport | null>(null);
   const unsubDisconnectRef = useRef<(() => void) | null>(null);
   const pressTimesRef = useRef<Map<string, number>>(new Map());
-  const silentBusyRef = useRef(false);
 
   const [connected, setConnected] = useState(false);
   const [productName, setProductName] = useState<string>('GamePower Lyra 60M');
@@ -127,20 +126,6 @@ export function useKeyboardController(isActiveView: boolean) {
     }
   }, []);
 
-  const setLedEffectSilent = useCallback(async (next: LyraLedEffect) => {
-    const t = transportRef.current;
-    if (!t || silentBusyRef.current) return;
-    silentBusyRef.current = true;
-    try {
-      await t.setLedEffect(next);
-      setLedEffect(next);
-    } catch {
-      // Drop transient frame in live audio reactive loop
-    } finally {
-      silentBusyRef.current = false;
-    }
-  }, []);
-
   const loadCustomColors = useCallback(async () => {
     const t = transportRef.current;
     if (!t) return;
@@ -159,7 +144,7 @@ export function useKeyboardController(isActiveView: boolean) {
   }, []);
 
   const applyCustomColors = useCallback(
-    async (colors: Record<number, string>) => {
+    async (colors: Record<number, string>, brightness?: number) => {
       const t = transportRef.current;
       if (!t) return;
       setSavingCustom(true);
@@ -167,10 +152,35 @@ export function useKeyboardController(isActiveView: boolean) {
       try {
         await t.writeCustomLe(colors);
         setCustomColors(colors);
-        const confirmed = await t.setLedEffect({ ...ledEffect, mode: 16 });
+        const confirmed = await t.setLedEffect({
+          ...ledEffect,
+          mode: 16,
+          brightness: brightness ?? ledEffect.brightness,
+        });
         setDeviceInfo(confirmed);
         setLedEffect(confirmed.led);
         setLedToastSeq((n) => n + 1);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+      } finally {
+        setSavingCustom(false);
+      }
+    },
+    [ledEffect]
+  );
+
+  const applyCustomBrightness = useCallback(
+    async (brightness: number) => {
+      const next = { ...ledEffect, mode: 16, brightness };
+      setLedEffect(next);
+      const t = transportRef.current;
+      if (!t) return;
+      setSavingCustom(true);
+      setErrorMsg(null);
+      try {
+        const confirmed = await t.setLedEffect(next);
+        setDeviceInfo(confirmed);
+        setLedEffect(confirmed.led);
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : String(err));
       } finally {
@@ -322,9 +332,9 @@ export function useKeyboardController(isActiveView: boolean) {
     disconnect,
     refreshInfo,
     applyLedEffect,
-    setLedEffectSilent,
     loadCustomColors,
     applyCustomColors,
+    applyCustomBrightness,
     toggleManualTest,
     resetTester,
   };

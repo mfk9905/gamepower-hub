@@ -10,7 +10,6 @@ import type {
 import {
   CMD,
   DEFAULT_DPI_COLORS,
-  FACTORY_BUTTONS,
   MouseError,
   buildPacket,
   buildSetDpiColorsPayload,
@@ -49,8 +48,13 @@ export class MockMouseTransport implements MouseTransport {
     moveCloseLight: false,
     debounceMs: 8,
   };
-  private sensor = { lodMm: 2 as 1 | 2, motionSync: true, angleSnap: false };
-  private buttons = FACTORY_BUTTONS.map((b) => ({ ...b }));
+  private sensor = {
+    lodMm: 2 as 1 | 2,
+    angleSnap: false,
+    rippleControl: false,
+    extraByte3: 1,
+    extraByte4: 0,
+  };
   private battery = 84;
   private charging = false;
   private online = true;
@@ -170,19 +174,11 @@ export class MockMouseTransport implements MouseTransport {
       case CMD.GET_SENSOR:
         return buildPacket(cmd, buildSetSensorPayload(this.sensor), true);
       case CMD.SET_SENSOR: {
-        this.sensor = parseSensor(tx);
+        this.sensor = {
+          ...this.sensor,
+          ...parseSensor(tx),
+        };
         return buildPacket(cmd, buildSetSensorPayload(this.sensor), true);
-      }
-      case CMD.SET_BUTTONS: {
-        for (let i = 0; i < 6; i++) {
-          this.buttons[i] = {
-            ...this.buttons[i],
-            b0: tx[4 + i * 3],
-            b1: tx[5 + i * 3],
-            b2: tx[6 + i * 3],
-          };
-        }
-        return buildPacket(cmd, new Uint8Array([0]), true);
       }
       default: {
         const rx = new Uint8Array(32);

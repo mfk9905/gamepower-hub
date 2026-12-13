@@ -7,7 +7,6 @@ import {
   saveLastWirelessBattery,
 } from '../protocol/charging';
 import type {
-  ButtonBinding,
   ConnectionMode,
   DpiConfig,
   MouseDeviceInfo,
@@ -21,9 +20,7 @@ import { WebHidTransport, isXctechMouseDevice } from '../protocol/webhidTranspor
 import {
   CMD,
   DEFAULT_DPI_COLORS,
-  FACTORY_BUTTONS,
   MouseError,
-  buildSetButtonsPacket,
   buildSetDpiColorsPayload,
   buildSetDpiPayload,
   buildSetPowerPayload,
@@ -39,41 +36,59 @@ import {
 } from '../protocol/xctech';
 
 const WIRED_POLL_INTERVAL_MS = 15_000;
-const BUTTONS_STORAGE_KEY = 'gamepower-hub:radus-buttons';
+const WIRELESS_WAKE_POLL_MS = 2_000;
+const DPI_CACHE_STORAGE_KEY = 'gamepower-hub:radus-dpi-cache';
 
-function loadSavedButtons(): ButtonBinding[] {
+function loadCachedDpiStages(): number[] | undefined {
   try {
-    const raw = localStorage.getItem(BUTTONS_STORAGE_KEY);
-    if (!raw) return FACTORY_BUTTONS.map((b) => ({ ...b }));
+    const raw = localStorage.getItem(DPI_CACHE_STORAGE_KEY);
+    if (!raw) return undefined;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length === 6) {
-      return parsed;
+      return parsed.map((n) => Number(n));
     }
   } catch {
     // Ignore storage errors
   }
-  return FACTORY_BUTTONS.map((b) => ({ ...b }));
+  return undefined;
 }
 
-function saveButtons(buttons: ButtonBinding[]): void {
+function saveCachedDpiStages(stages: number[]): void {
   try {
-    localStorage.setItem(BUTTONS_STORAGE_KEY, JSON.stringify(buttons));
+    localStorage.setItem(DPI_CACHE_STORAGE_KEY, JSON.stringify(stages));
   } catch {
     // Ignore storage errors
+  }
+}
+
+async function sendWithWirelessRetry(
+  transport: WebHidTransport,
+  activeMode: ConnectionMode,
+  cmd: number,
+  payload?: Uint8Array,
+  isWrite = false
+): Promise<Uint8Array> {
+  try {
+    return await transport.sendCommand(cmd, payload, isWrite);
+  } catch (err) {
+    if (activeMode === 'wireless' && err instanceof MouseError && err.code === 'IDLE_NO_REPLY') {
+      await new Promise((r) => setTimeout(r, 250));
+      return await transport.sendCommand(cmd, payload, isWrite);
+    }
+    throw err;
   }
 }
 
 export interface MouseControllerState {
   mode: ConnectionMode;
   busy: boolean;
-  savingSection: 'dpi' | 'rate' | 'power' | 'sensor' | 'buttons' | null;
+  savingSection: 'dpi' | 'rate' | 'power' | 'sensor' | null;
   deviceInfo: MouseDeviceInfo | null;
   batteryView: BatteryViewModel | null;
   pollingRate: PollingRateHz;
   dpi: DpiConfig;
   power: PowerConfig;
   sensor: SensorConfig;
-  buttons: ButtonBinding[];
   errorCode: MouseErrorCode | null;
   errorDetail: string | null;
   toastSeq: number;
@@ -95,8 +110,10 @@ const DEFAULT_POWER: PowerConfig = {
 
 const DEFAULT_SENSOR: SensorConfig = {
   lodMm: 2,
-  motionSync: false,
   angleSnap: false,
+  rippleControl: false,
+  extraByte3: 0,
+  extraByte4: 0,
 };
 
 export function useMouseController() {
@@ -107,14 +124,13 @@ export function useMouseController() {
   const [mode, setMode] = useState<ConnectionMode>('disconnected');
   const [busy, setBusy] = useState(false);
   const [savingSection, setSavingSection] = useState<
-    'dpi' | 'rate' | 'power' | 'sensor' | 'buttons' | null
+    'dpi' | 'rate' | 'power' | 'sensor' | null
   >(null);
   const [deviceInfo, setDeviceInfo] = useState<MouseDeviceInfo | null>(null);
   const [pollingRate, setPollingRate] = useState<PollingRateHz>(1000);
   const [dpi, setDpi] = useState<DpiConfig>(DEFAULT_DPI);
   const [power, setPower] = useState<PowerConfig>(DEFAULT_POWER);
   const [sensor, setSensor] = useState<SensorConfig>(DEFAULT_SENSOR);
-  const [buttons, setButtons] = useState<ButtonBinding[]>(() => loadSavedButtons());
   const [errorCode, setErrorCode] = useState<MouseErrorCode | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [toastSeq, setToastSeq] = useState(0);
@@ -205,16 +221,22 @@ export function useMouseController() {
           // Optional init ping
         }
 
-        const rateReply = await transport.sendCommand(CMD.GET_RATE);
+        const rateReply = await sendWithWirelessRetry(transport, activeMode, CMD.GET_RATE);
         setPollingRate(parsePollingRate(rateReply));
 
-        const dpiReply = await transport.sendCommand(CMD.GET_DPI);
-        const parsedDpi = parseDpi(dpiReply, info.sensorId);
+        const dpiReply = await sendWithWirelessRetry(transport, activeMode, CMD.GET_DPI);
+        const cachedStages = loadCachedDpiStages() ?? dpi.stages;
+        const parsedDpi = parseDpi(dpiReply, info.sensorId, cachedStages);
+        saveCachedDpiStages(parsedDpi.stages);
 
         let colors = DEFAULT_DPI_COLORS.map((c) => ({ ...c }));
         try {
-          const colorsReply = await transport.sendCommand(CMD.GET_DPI_COLORS);
-          colors = parseDpiColors(colorsReply);
+          const colorsReply = await sendWithWirelessRetry(
+            transport,
+            activeMode,
+            CMD.GET_DPI_COLORS
+          );
+          colors = parseDpiColors(colorsReply, dpi.colors);
         } catch {
           // Fallback to default colors
         }
@@ -226,11 +248,11 @@ export function useMouseController() {
           colors,
         });
 
-        const powerReply = await transport.sendCommand(CMD.GET_POWER);
+        const powerReply = await sendWithWirelessRetry(transport, activeMode, CMD.GET_POWER);
         setPower(parsePower(powerReply));
 
         try {
-          const sensorReply = await transport.sendCommand(CMD.GET_SENSOR);
+          const sensorReply = await sendWithWirelessRetry(transport, activeMode, CMD.GET_SENSOR);
           setSensor(parseSensor(sensorReply));
         } catch {
           // Optional on older variants
@@ -242,7 +264,7 @@ export function useMouseController() {
         setBusy(false);
       }
     },
-    [clearError, handleError, updateBatterySnapshot]
+    [clearError, dpi.colors, dpi.stages, handleError, updateBatterySnapshot]
   );
 
   const attachAndConnect = useCallback(
@@ -332,6 +354,15 @@ export function useMouseController() {
 
     const onHidConnect = (event: HIDConnectionEvent) => {
       if (!isXctechMouseDevice(event.device)) return;
+      const currentDev = transportRef.current?.hidDevice;
+      if (
+        currentDev &&
+        currentDev.vendorId === event.device.vendorId &&
+        currentDev.productId === event.device.productId &&
+        transportRef.current?.mode !== 'disconnected'
+      ) {
+        return;
+      }
       // Switch automatically to the newly plugged cable or wireless receiver
       void attachAndConnect(event.device);
     };
@@ -342,6 +373,35 @@ export function useMouseController() {
       navigator.hid.removeEventListener('connect', onHidConnect);
     };
   }, [attachAndConnect]);
+
+  // Auto-wake poll while wireless receiver is connected but mouse is asleep or idle
+  useEffect(() => {
+    if (mode !== 'wireless') return;
+    const needsWakePoll =
+      !deviceInfo || !deviceInfo.online || errorCode === 'ASLEEP' || errorCode === 'IDLE_NO_REPLY';
+    if (!needsWakePoll) return;
+
+    const timer = setInterval(() => {
+      const t = transportRef.current;
+      if (!t || t.mode !== 'wireless' || syncInFlightRef.current) return;
+      void (async () => {
+        try {
+          const infoReply = await t.sendCommand(CMD.GET_INFO);
+          const info = parseDeviceInfo(infoReply, deviceInfo?.receiverFirmware ?? null);
+          if (info.online) {
+            await syncFromMouse(t, 'wireless');
+          } else {
+            setDeviceInfo(info);
+            updateBatterySnapshot('wireless', info);
+          }
+        } catch {
+          // Wait for next wake poll
+        }
+      })();
+    }, WIRELESS_WAKE_POLL_MS);
+
+    return () => clearInterval(timer);
+  }, [mode, deviceInfo, errorCode, syncFromMouse, updateBatterySnapshot]);
 
   // Poll GET_INFO every 15s while wired to track charging completion & battery changes
   useEffect(() => {
@@ -382,8 +442,14 @@ export function useMouseController() {
       setSavingSection('rate');
       clearError();
       try {
-        await t.sendCommand(CMD.SET_RATE, buildSetRatePayload(nextRate), true);
-        const verify = await t.sendCommand(CMD.GET_RATE);
+        await sendWithWirelessRetry(
+          t,
+          t.mode,
+          CMD.SET_RATE,
+          buildSetRatePayload(nextRate),
+          true
+        );
+        const verify = await sendWithWirelessRetry(t, t.mode, CMD.GET_RATE);
         setPollingRate(parsePollingRate(verify));
         setToastSeq((n) => n + 1);
       } catch (err) {
@@ -413,15 +479,22 @@ export function useMouseController() {
           nextStages,
           deviceInfo.sensorId
         );
-        await t.sendCommand(CMD.SET_DPI, payload, true);
-        await t.sendCommand(CMD.SET_DPI_COLORS, buildSetDpiColorsPayload(nextColors), true);
+        await sendWithWirelessRetry(t, t.mode, CMD.SET_DPI, payload, true);
+        await sendWithWirelessRetry(
+          t,
+          t.mode,
+          CMD.SET_DPI_COLORS,
+          buildSetDpiColorsPayload(nextColors),
+          true
+        );
 
-        const dpiReply = await t.sendCommand(CMD.GET_DPI);
-        const parsedDpi = parseDpi(dpiReply, deviceInfo.sensorId);
+        const dpiReply = await sendWithWirelessRetry(t, t.mode, CMD.GET_DPI);
+        const parsedDpi = parseDpi(dpiReply, deviceInfo.sensorId, nextStages);
+        saveCachedDpiStages(parsedDpi.stages);
         let verifiedColors = nextColors;
         try {
-          const colorsReply = await t.sendCommand(CMD.GET_DPI_COLORS);
-          verifiedColors = parseDpiColors(colorsReply);
+          const colorsReply = await sendWithWirelessRetry(t, t.mode, CMD.GET_DPI_COLORS);
+          verifiedColors = parseDpiColors(colorsReply, nextColors);
         } catch {
           // Ignore if color readback unsupported
         }
@@ -449,8 +522,14 @@ export function useMouseController() {
       setSavingSection('power');
       clearError();
       try {
-        await t.sendCommand(CMD.SET_POWER, buildSetPowerPayload(nextPower), true);
-        const verify = await t.sendCommand(CMD.GET_POWER);
+        await sendWithWirelessRetry(
+          t,
+          t.mode,
+          CMD.SET_POWER,
+          buildSetPowerPayload(nextPower),
+          true
+        );
+        const verify = await sendWithWirelessRetry(t, t.mode, CMD.GET_POWER);
         setPower(parsePower(verify));
         setToastSeq((n) => n + 1);
       } catch (err) {
@@ -469,30 +548,15 @@ export function useMouseController() {
       setSavingSection('sensor');
       clearError();
       try {
-        await t.sendCommand(CMD.SET_SENSOR, buildSetSensorPayload(nextSensor), true);
-        const verify = await t.sendCommand(CMD.GET_SENSOR);
+        await sendWithWirelessRetry(
+          t,
+          t.mode,
+          CMD.SET_SENSOR,
+          buildSetSensorPayload(nextSensor),
+          true
+        );
+        const verify = await sendWithWirelessRetry(t, t.mode, CMD.GET_SENSOR);
         setSensor(parseSensor(verify));
-        setToastSeq((n) => n + 1);
-      } catch (err) {
-        handleError(err);
-      } finally {
-        setSavingSection(null);
-      }
-    },
-    [clearError, handleError]
-  );
-
-  const applyButtons = useCallback(
-    async (nextButtons: ButtonBinding[]) => {
-      const t = transportRef.current;
-      if (!t || t.mode === 'disconnected') return;
-      setSavingSection('buttons');
-      clearError();
-      try {
-        const pkt = buildSetButtonsPacket(nextButtons);
-        await t.sendRawPacket(pkt);
-        setButtons(nextButtons);
-        saveButtons(nextButtons);
         setToastSeq((n) => n + 1);
       } catch (err) {
         handleError(err);
@@ -533,7 +597,6 @@ export function useMouseController() {
       dpi,
       power,
       sensor,
-      buttons,
       errorCode,
       errorDetail,
       toastSeq,
@@ -545,7 +608,6 @@ export function useMouseController() {
     applyDpi,
     applyPower,
     applySensor,
-    applyButtons,
     clearError,
   };
 }

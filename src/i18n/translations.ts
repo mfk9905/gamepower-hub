@@ -28,7 +28,6 @@ export interface Translations {
     wiredBadge: string;
     tabs: {
       performance: string;
-      buttons: string;
       lab: string;
     };
     connectTitle: string;
@@ -49,18 +48,10 @@ export interface Translations {
     lodLabel: string;
     lodLow: string;
     lodHigh: string;
-    motionSync: string;
-    motionSyncHint: string;
     angleSnap: string;
     angleSnapHint: string;
-  };
-  buttons: {
-    title: string;
-    subtitle: string;
-    resetDefaults: string;
-    keyboardCombo: string;
-    leftRequiredHint: string;
-    names: string[];
+    rippleControl: string;
+    rippleControlHint: string;
   };
   lab: {
     hzTitle: string;
@@ -159,6 +150,10 @@ export interface Translations {
       subtitle: string;
       brushColor: string;
       eraser: string;
+      keyOff: string;
+      bgColor: string;
+      bgOff: string;
+      brightness: string;
       presetsLabel: string;
       presetFps: string;
       presetMoba: string;
@@ -169,22 +164,6 @@ export interface Translations {
       applyBtn: string;
       applying: string;
       hint: string;
-    };
-    audio: {
-      title: string;
-      subtitle: string;
-      sourceLabel: string;
-      sourceMic: string;
-      sourceTab: string;
-      modeLabel: string;
-      modeBrightness: string;
-      modeColor: string;
-      sensitivityLabel: string;
-      startBtn: string;
-      stopBtn: string;
-      activeBadge: string;
-      levelLabel: string;
-      unsupportedHint: string;
     };
   };
   errors: {
@@ -247,7 +226,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       wiredBadge: 'USB Kablolu',
       tabs: {
         performance: 'Performans',
-        buttons: 'Tuşlar',
         lab: 'Test Laboratuvarı',
       },
       connectTitle: 'GamePower Radus’u Bağla',
@@ -271,25 +249,10 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       lodLabel: 'Kalkış Mesafesi (LOD)',
       lodLow: '1 mm (Düşük)',
       lodHigh: '2 mm (Yüksek)',
-      motionSync: 'Motion Sync',
-      motionSyncHint: 'Sensör okumasını USB bildirimleriyle senkronize eder',
       angleSnap: 'Angle Snapping',
-      angleSnapHint: 'Yatay/dikey çizgileri düzleştirir (oyunlarda kapalı önerilir)',
-    },
-    buttons: {
-      title: '6 Tuş Ataması',
-      subtitle: 'Farenin üzerindeki tüm fiziksel tuşları özelleştirin (DPI Artır/Azalt dahil)',
-      resetDefaults: 'Varsayılana Dön',
-      keyboardCombo: 'Klavye Kısayolu',
-      leftRequiredHint: 'Güvenlik için en az bir tuş "Sol Tık" olarak kalmalıdır.',
-      names: [
-        '1. Sol Tuş',
-        '2. Sağ Tuş',
-        '3. Orta (Tekerlek)',
-        '4. Geri (Yan Arka)',
-        '5. İleri (Yan Ön)',
-        '6. Üst DPI Tuşu',
-      ],
+      angleSnapHint: 'Yatay ve dikey hareketleri düz çizgiye hizalar',
+      rippleControl: 'Ripple Control',
+      rippleControlHint: 'Yüksek DPI değerlerinde sensör titremesini yumuşatır',
     },
     lab: {
       hzTitle: 'Canlı Polling Rate Ölçer',
@@ -398,7 +361,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
         title: 'Tuş Başına Özel RGB (Per-Key)',
         subtitle: 'Tuşlara tıklayarak veya sürükleyerek her tuşu ayrı renge boyayın',
         brushColor: 'Fırça Rengi',
-        eraser: 'Söndür (Silgi)',
+        eraser: 'Arka Plana Döndür',
+        keyOff: 'Tuşu Söndür',
+        bgColor: 'Arka Plan Rengi',
+        bgOff: 'Kapalı',
+        brightness: 'Parlaklık',
         presetsLabel: 'Hazır Şablonlar',
         presetFps: 'FPS / WASD',
         presetMoba: 'MOBA',
@@ -409,22 +376,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
         applyBtn: 'Özel RGB’yi Uygula',
         applying: 'Yazılıyor…',
         hint: 'Uyguladığınızda klavye otomatik olarak Özel (Mod 16) moduna geçer ve ayarlar klavye belleğine yazılır.',
-      },
-      audio: {
-        title: 'Canlı Müzik / Ses Reaktif Modu',
-        subtitle: 'Müzik veya ortam sesinin ritmine göre klavye aydınlatmasını canlı oynatın',
-        sourceLabel: 'Ses Kaynağı',
-        sourceMic: 'Mikrofon',
-        sourceTab: 'Sekme / Sistem Sesi',
-        modeLabel: 'Tepki Modu',
-        modeBrightness: 'Parlaklık Ritmi',
-        modeColor: 'Parlaklık + Ritim Rengi',
-        sensitivityLabel: 'Hassasiyet',
-        startBtn: 'Ses Modunu Başlat',
-        stopBtn: 'Durdur',
-        activeBadge: 'Canlı Dinleniyor',
-        levelLabel: 'Ses Seviyesi',
-        unsupportedHint: 'Tarayıcı ses yakalama izni reddedildi veya bu ortamda desteklenmiyor.',
       },
     },
     errors: {
@@ -487,7 +438,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       wiredBadge: 'USB Wired',
       tabs: {
         performance: 'Performance',
-        buttons: 'Buttons',
         lab: 'Test Lab',
       },
       connectTitle: 'Connect GamePower Radus',
@@ -510,25 +460,10 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       lodLabel: 'Lift-Off Distance (LOD)',
       lodLow: '1 mm (Low)',
       lodHigh: '2 mm (High)',
-      motionSync: 'Motion Sync',
-      motionSyncHint: 'Synchronizes sensor reads with USB polling intervals',
       angleSnap: 'Angle Snapping',
-      angleSnapHint: 'Straightens horizontal/vertical lines (recommended off for gaming)',
-    },
-    buttons: {
-      title: '6-Button Remapping',
-      subtitle: 'Customize every physical button on your mouse (including DPI Up/Down)',
-      resetDefaults: 'Restore Defaults',
-      keyboardCombo: 'Keyboard Shortcut',
-      leftRequiredHint: 'At least one button must remain mapped to Left Click.',
-      names: [
-        '1. Left Button',
-        '2. Right Button',
-        '3. Middle (Scroll)',
-        '4. Back (Rear Side)',
-        '5. Forward (Front Side)',
-        '6. Top DPI Button',
-      ],
+      angleSnapHint: 'Straightens horizontal and vertical movements',
+      rippleControl: 'Ripple Control',
+      rippleControlHint: 'Smooths sensor jitter at high DPI values',
     },
     lab: {
       hzTitle: 'Live Polling Rate Meter',
@@ -636,7 +571,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
         title: 'Custom Per-Key RGB',
         subtitle: 'Click or drag across keys to paint individual colors',
         brushColor: 'Brush Color',
-        eraser: 'Off (Eraser)',
+        eraser: 'Reset to Bg',
+        keyOff: 'Key Off',
+        bgColor: 'Background Color',
+        bgOff: 'Off',
+        brightness: 'Brightness',
         presetsLabel: 'Quick Presets',
         presetFps: 'FPS / WASD',
         presetMoba: 'MOBA',
@@ -647,22 +586,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
         applyBtn: 'Apply Custom RGB',
         applying: 'Writing…',
         hint: 'Applying switches your keyboard to Custom (Mode 16) and saves the layout to onboard memory.',
-      },
-      audio: {
-        title: 'Live Music / Audio Reactive Mode',
-        subtitle: 'Sync keyboard lighting brightness & color to live music or microphone audio',
-        sourceLabel: 'Audio Source',
-        sourceMic: 'Microphone',
-        sourceTab: 'Tab / System Audio',
-        modeLabel: 'Reactive Mode',
-        modeBrightness: 'Brightness Pulse',
-        modeColor: 'Brightness + Beat Color',
-        sensitivityLabel: 'Sensitivity',
-        startBtn: 'Start Audio Reactive',
-        stopBtn: 'Stop',
-        activeBadge: 'Listening Live',
-        levelLabel: 'Audio Level',
-        unsupportedHint: 'Audio capture permission was denied or is unsupported here.',
       },
     },
     errors: {

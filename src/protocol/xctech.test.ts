@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MockMouseTransport } from './mockTransport';
 import {
   CMD,
-  FACTORY_BUTTONS,
   buildPacket,
-  buildSetButtonsPacket,
   buildSetDpiColorsPayload,
   buildSetDpiPayload,
   buildSetPowerPayload,
@@ -87,6 +85,12 @@ describe('XCTECH 32-byte protocol codec', () => {
     expect(parsed.activeIndex).toBe(2);
     expect(parsed.stageCount).toBe(5);
     expect(parsed.stages).toEqual(stages);
+
+    // Offset-12 aligned wireless 0x13 (bytes 20..31 zero-padded) preserves cached stages 5 & 6
+    const truncated = new Uint8Array(32);
+    truncated.set(pkt.subarray(0, 20), 0);
+    const parsedWireless = parseDpi(truncated, 0x11, [400, 800, 1600, 3200, 8000, 12000]);
+    expect(parsedWireless.stages).toEqual([400, 800, 1600, 3200, 8000, 12000]);
   });
 
   it('encodes and decodes all polling rates', () => {
@@ -184,31 +188,35 @@ describe('XCTECH 32-byte protocol codec', () => {
       debounceMs: 4,
     });
 
-    // Update sensor LOD/MotionSync/AngleSnap and verify read-back
-    await mock.sendCommand(
-      CMD.SET_SENSOR,
-      buildSetSensorPayload({ lodMm: 1, motionSync: true, angleSnap: true }),
-      true
-    );
-    const sensorReply = await mock.sendCommand(CMD.GET_SENSOR);
-    expect(parseSensor(sensorReply)).toEqual({
-      lodMm: 1,
-      motionSync: true,
-      angleSnap: true,
+    // Update sensor LOD/AngleSnap/RippleControl and verify byte mapping + extraByte3 preservation
+    const liveCapture = new Uint8Array(32);
+    liveCapture.set([0x16, 0x00, 0x01, 0x05, 0x02, 0x00, 0x01, 0x01, 0x00]);
+    expect(parseSensor(liveCapture)).toEqual({
+      lodMm: 2,
+      angleSnap: false,
+      rippleControl: true,
+      extraByte3: 1,
+      extraByte4: 0,
     });
 
-    // Build 6-button remap packet (length byte MUST be 0x0F per protocol quirk)
-    const customButtons = FACTORY_BUTTONS.map((b, idx) =>
-      idx === 5 ? { kind: 'dpi' as const, b0: 0x40, b1: 0x02, b2: 0x00 } : b
-    );
-    const btnPkt = buildSetButtonsPacket(customButtons);
-    expect(btnPkt[0]).toBe(CMD.SET_BUTTONS);
-    expect(btnPkt[2]).toBe(0x01);
-    expect(btnPkt[3]).toBe(0x0f);
-    expect(btnPkt[4 + 5 * 3]).toBe(0x40);
-    expect(btnPkt[4 + 5 * 3 + 1]).toBe(0x02);
-    expect(verifyChecksum(btnPkt)).toBe(true);
-    await mock.sendRawPacket(btnPkt);
+    const sensorPayload = buildSetSensorPayload({
+      lodMm: 2,
+      angleSnap: true,
+      rippleControl: false,
+      extraByte3: 1,
+      extraByte4: 0,
+    });
+    expect(Array.from(sensorPayload)).toEqual([2, 1, 0, 1, 0]);
+
+    await mock.sendCommand(CMD.SET_SENSOR, sensorPayload, true);
+    const sensorReply = await mock.sendCommand(CMD.GET_SENSOR);
+    expect(parseSensor(sensorReply)).toEqual({
+      lodMm: 2,
+      angleSnap: true,
+      rippleControl: false,
+      extraByte3: 1,
+      extraByte4: 0,
+    });
 
     await mock.disconnect();
   });

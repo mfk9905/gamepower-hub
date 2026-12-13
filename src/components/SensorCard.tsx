@@ -19,8 +19,8 @@ export function SensorCard({ sensor, saving, disabled, t, onApply }: SensorCardP
 
   const isDirty =
     draft.lodMm !== sensor.lodMm ||
-    draft.motionSync !== sensor.motionSync ||
-    draft.angleSnap !== sensor.angleSnap;
+    draft.angleSnap !== sensor.angleSnap ||
+    draft.rippleControl !== sensor.rippleControl;
 
   return (
     <section className="card">
@@ -53,24 +53,6 @@ export function SensorCard({ sensor, saving, disabled, t, onApply }: SensorCardP
 
       <div className="power-row">
         <div>
-          <div className="power-label">{t.sensor.motionSync}</div>
-          <div className="power-hint">{t.sensor.motionSyncHint}</div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={draft.motionSync}
-          aria-label={t.sensor.motionSync}
-          className={`ios-switch ${draft.motionSync ? 'checked' : ''}`}
-          disabled={disabled || saving}
-          onClick={() => setDraft((prev) => ({ ...prev, motionSync: !prev.motionSync }))}
-        >
-          <span className="ios-switch-thumb" />
-        </button>
-      </div>
-
-      <div className="power-row">
-        <div>
           <div className="power-label">{t.sensor.angleSnap}</div>
           <div className="power-hint">{t.sensor.angleSnapHint}</div>
         </div>
@@ -82,6 +64,24 @@ export function SensorCard({ sensor, saving, disabled, t, onApply }: SensorCardP
           className={`ios-switch ${draft.angleSnap ? 'checked' : ''}`}
           disabled={disabled || saving}
           onClick={() => setDraft((prev) => ({ ...prev, angleSnap: !prev.angleSnap }))}
+        >
+          <span className="ios-switch-thumb" />
+        </button>
+      </div>
+
+      <div className="power-row">
+        <div>
+          <div className="power-label">{t.sensor.rippleControl}</div>
+          <div className="power-hint">{t.sensor.rippleControlHint}</div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={draft.rippleControl}
+          aria-label={t.sensor.rippleControl}
+          className={`ios-switch ${draft.rippleControl ? 'checked' : ''}`}
+          disabled={disabled || saving}
+          onClick={() => setDraft((prev) => ({ ...prev, rippleControl: !prev.rippleControl }))}
         >
           <span className="ios-switch-thumb" />
         </button>
