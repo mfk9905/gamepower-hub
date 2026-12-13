@@ -20,16 +20,27 @@ const ALL_KEYS = LYRA_ROWS.flat();
 const RESET_TO_BG = '__RESET_TO_BG__';
 
 const QUICK_PALETTE = [
-  '#ef4444',
-  '#f59e0b',
-  '#22c55e',
-  '#06b6d4',
-  '#3b82f6',
-  '#a855f7',
+  '#ff0000',
+  '#ff6600',
+  '#ffff00',
+  '#00ff00',
+  '#00ffff',
+  '#0000ff',
+  '#ff00ff',
   '#ffffff',
 ];
 
-const BG_PALETTE = ['#000000', '#1e3a8a', '#581c87', '#0f766e', '#991b1b', '#92400e', '#ffffff'];
+const BG_PALETTE = [
+  '#000000',
+  '#ff0000',
+  '#ff6600',
+  '#ffff00',
+  '#00ff00',
+  '#00ffff',
+  '#0000ff',
+  '#ff00ff',
+  '#ffffff',
+];
 
 function decomposeCustomColors(colors: Record<number, string>): {
   bgColor: string;
@@ -77,7 +88,7 @@ export function LyraCustomRgbCard({
   const initial = decomposeCustomColors(customColors);
   const [bgColor, setBgColor] = useState<string>(initial.bgColor);
   const [overrides, setOverrides] = useState<Record<number, string>>(initial.overrides);
-  const [brush, setBrush] = useState<string>('#2dd4bf');
+  const [brush, setBrush] = useState<string>('#00ffff');
   const [painting, setPainting] = useState(false);
 
   useEffect(() => {
@@ -183,7 +194,7 @@ export function LyraCustomRgbCard({
             <span className="power-label">{t.lyra.customRgb.brushColor}</span>
             <input
               type="color"
-              value={brush === RESET_TO_BG || brush === '#000000' ? '#2dd4bf' : brush}
+              value={brush === RESET_TO_BG || brush === '#000000' ? '#00ffff' : brush}
               aria-label={t.lyra.customRgb.brushColor}
               onChange={(e) => setBrush(e.target.value)}
               style={{
@@ -263,7 +274,7 @@ export function LyraCustomRgbCard({
             <span className="power-label">{t.lyra.customRgb.bgColor}</span>
             <input
               type="color"
-              value={bgColor === '#000000' ? '#1e3a8a' : bgColor}
+              value={bgColor === '#000000' ? '#ff0000' : bgColor}
               aria-label={t.lyra.customRgb.bgColor}
               onChange={(e) => setBgColor(e.target.value.toLowerCase())}
               style={{
