@@ -16,14 +16,12 @@ import {
   buildSetDpiPayload,
   buildSetPowerPayload,
   buildSetRatePayload,
-  buildSetSensorPayload,
   computeChecksum,
   formatHex,
   getCommandName,
   parseDpi,
   parseDpiColors,
   parsePower,
-  parseSensor,
   rateToByte,
   verifyChecksum,
 } from './xctech';
@@ -47,13 +45,6 @@ export class MockMouseTransport implements MouseTransport {
     moveWakeup: true,
     moveCloseLight: false,
     debounceMs: 8,
-  };
-  private sensor = {
-    lodMm: 2 as 1 | 2,
-    angleSnap: false,
-    rippleControl: false,
-    extraByte3: 1,
-    extraByte4: 0,
   };
   private battery = 84;
   private charging = false;
@@ -170,15 +161,6 @@ export class MockMouseTransport implements MouseTransport {
       case CMD.SET_POWER: {
         this.power = parsePower(tx);
         return buildPacket(cmd, buildSetPowerPayload(this.power), true);
-      }
-      case CMD.GET_SENSOR:
-        return buildPacket(cmd, buildSetSensorPayload(this.sensor), true);
-      case CMD.SET_SENSOR: {
-        this.sensor = {
-          ...this.sensor,
-          ...parseSensor(tx),
-        };
-        return buildPacket(cmd, buildSetSensorPayload(this.sensor), true);
       }
       default: {
         const rx = new Uint8Array(32);

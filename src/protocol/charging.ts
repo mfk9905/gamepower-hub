@@ -14,6 +14,8 @@ export interface BatteryViewModel {
   displayPercent: number | null;
   progressWidth: number;
   isVoltageElevated: boolean;
+  isIndeterminate: boolean;
+  isLowBattery: boolean;
   elapsedSeconds: number;
   lastWirelessBattery: number | null;
 }
@@ -74,29 +76,44 @@ export function computeBatteryViewModel(params: {
 
   if (mode === 'wired') {
     if (charging) {
-      const hasLowerBaseline = lastWireless !== null && lastWireless.battery < 95;
-      const isVoltageElevated = safeBattery >= 99 && hasLowerBaseline;
+      if (safeBattery >= 99) {
+        const hasLowerBaseline = lastWireless !== null && lastWireless.battery < 95;
+        if (hasLowerBaseline && lastWireless) {
+          const estimated = Math.min(
+            92,
+            Math.max(15, lastWireless.battery + Math.floor(elapsedSeconds / 90))
+          );
+          return {
+            state: 'charging',
+            displayPercent: null,
+            progressWidth: estimated,
+            isVoltageElevated: true,
+            isIndeterminate: false,
+            isLowBattery: false,
+            elapsedSeconds,
+            lastWirelessBattery: lastWireless.battery,
+          };
+        }
 
-      if (isVoltageElevated && lastWireless) {
-        const estimated = Math.min(
-          92,
-          Math.max(18, lastWireless.battery + Math.floor(elapsedSeconds / 90))
-        );
         return {
           state: 'charging',
           displayPercent: null,
-          progressWidth: estimated,
+          progressWidth: 100,
           isVoltageElevated: true,
+          isIndeterminate: true,
+          isLowBattery: false,
           elapsedSeconds,
-          lastWirelessBattery: lastWireless.battery,
+          lastWirelessBattery: lastWireless ? lastWireless.battery : null,
         };
       }
 
       return {
         state: 'charging',
         displayPercent: safeBattery,
-        progressWidth: Math.max(12, Math.min(96, safeBattery)),
+        progressWidth: safeBattery,
         isVoltageElevated: false,
+        isIndeterminate: false,
+        isLowBattery: false,
         elapsedSeconds,
         lastWirelessBattery: lastWireless ? lastWireless.battery : null,
       };
@@ -107,6 +124,8 @@ export function computeBatteryViewModel(params: {
       displayPercent: 100,
       progressWidth: 100,
       isVoltageElevated: false,
+      isIndeterminate: false,
+      isLowBattery: false,
       elapsedSeconds,
       lastWirelessBattery: lastWireless ? lastWireless.battery : null,
     };
@@ -117,6 +136,8 @@ export function computeBatteryViewModel(params: {
     displayPercent: safeBattery,
     progressWidth: safeBattery,
     isVoltageElevated: false,
+    isIndeterminate: false,
+    isLowBattery: safeBattery > 0 && safeBattery <= 20,
     elapsedSeconds: 0,
     lastWirelessBattery: safeBattery,
   };

@@ -41,8 +41,20 @@ export function Sidebar({
     }
   } else if (mouseMode === 'wireless') {
     if (batteryView?.state === 'sleeping') {
-      mouseStatusText = t.sidebar.sleeping;
+      const pct = batteryView.displayPercent;
+      mouseStatusText =
+        pct !== null && pct > 0
+          ? lang === 'tr'
+            ? `${t.sidebar.sleeping} · %${pct}`
+            : `${t.sidebar.sleeping} · ${pct}%`
+          : t.sidebar.sleeping;
       mouseDotClass = 'status-dot charging';
+    } else if (batteryView && batteryView.displayPercent !== null) {
+      mouseStatusText =
+        lang === 'tr'
+          ? `${t.sidebar.wireless} · %${batteryView.displayPercent}`
+          : `${t.sidebar.wireless} · ${batteryView.displayPercent}%`;
+      mouseDotClass = batteryView.isLowBattery ? 'status-dot low' : 'status-dot connected';
     } else {
       mouseStatusText = t.sidebar.wireless;
       mouseDotClass = 'status-dot connected';

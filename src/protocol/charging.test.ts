@@ -17,11 +17,59 @@ describe('Smart charging view model', () => {
 
     expect(vm.state).toBe('charging');
     expect(vm.isVoltageElevated).toBe(true);
+    expect(vm.isIndeterminate).toBe(false);
     expect(vm.displayPercent).toBeNull();
     expect(vm.lastWirelessBattery).toBe(42);
     expect(vm.elapsedSeconds).toBe(402);
     expect(formatElapsedMMSS(vm.elapsedSeconds)).toBe('06:42');
     expect(vm.progressWidth).toBe(46); // 42 + floor(402/90)
+  });
+
+  it('uses indeterminate charging bar when battery=100 has no lower wireless baseline', () => {
+    const start = 1_000_000;
+    const noBaseline = computeBatteryViewModel({
+      mode: 'wired',
+      battery: 100,
+      charging: true,
+      online: true,
+      lastWireless: null,
+      chargingStartedAt: start,
+      now: start + 125_000,
+    });
+    expect(noBaseline.state).toBe('charging');
+    expect(noBaseline.isVoltageElevated).toBe(true);
+    expect(noBaseline.isIndeterminate).toBe(true);
+    expect(noBaseline.displayPercent).toBeNull();
+
+    const highBaseline = computeBatteryViewModel({
+      mode: 'wired',
+      battery: 100,
+      charging: true,
+      online: true,
+      lastWireless: { battery: 98, timestamp: start - 5_000 },
+      chargingStartedAt: start,
+      now: start + 125_000,
+    });
+    expect(highBaseline.isIndeterminate).toBe(true);
+    expect(highBaseline.displayPercent).toBeNull();
+  });
+
+  it('keeps bar width and percentage exact for sub-99% wired charging reads', () => {
+    const start = 1_000_000;
+    const vm = computeBatteryViewModel({
+      mode: 'wired',
+      battery: 72,
+      charging: true,
+      online: true,
+      lastWireless: { battery: 60, timestamp: start - 5_000 },
+      chargingStartedAt: start,
+      now: start + 60_000,
+    });
+    expect(vm.state).toBe('charging');
+    expect(vm.isVoltageElevated).toBe(false);
+    expect(vm.isIndeterminate).toBe(false);
+    expect(vm.displayPercent).toBe(72);
+    expect(vm.progressWidth).toBe(72);
   });
 
   it('transitions to full state when wired charging finishes (charging=false)', () => {
@@ -38,9 +86,11 @@ describe('Smart charging view model', () => {
     expect(vm.state).toBe('full');
     expect(vm.displayPercent).toBe(100);
     expect(vm.progressWidth).toBe(100);
+    expect(vm.isIndeterminate).toBe(false);
+    expect(vm.isLowBattery).toBe(false);
   });
 
-  it('handles wireless active and sleeping states cleanly', () => {
+  it('handles wireless active, low battery (<=20%), and sleeping states cleanly', () => {
     const active = computeBatteryViewModel({
       mode: 'wireless',
       battery: 76,
@@ -52,6 +102,20 @@ describe('Smart charging view model', () => {
     expect(active.state).toBe('wireless');
     expect(active.displayPercent).toBe(76);
     expect(active.progressWidth).toBe(76);
+    expect(active.isLowBattery).toBe(false);
+
+    const low = computeBatteryViewModel({
+      mode: 'wireless',
+      battery: 18,
+      charging: false,
+      online: true,
+      lastWireless: null,
+      chargingStartedAt: null,
+    });
+    expect(low.state).toBe('wireless');
+    expect(low.displayPercent).toBe(18);
+    expect(low.progressWidth).toBe(18);
+    expect(low.isLowBattery).toBe(true);
 
     const sleeping = computeBatteryViewModel({
       mode: 'wireless',

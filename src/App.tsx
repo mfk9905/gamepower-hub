@@ -7,7 +7,6 @@ import { LinuxSetupModal } from './components/LinuxSetupModal';
 import { MouseLabView } from './components/MouseLabView';
 import { PollingRateCard } from './components/PollingRateCard';
 import { PowerDebounceCard } from './components/PowerDebounceCard';
-import { SensorCard } from './components/SensorCard';
 import { type DeviceTab, Sidebar } from './components/Sidebar';
 import { useKeyboardController } from './hooks/useKeyboardController';
 import { useLauncherBridge } from './hooks/useLauncherBridge';
@@ -35,6 +34,10 @@ export function App() {
   const [radusTab, setRadusTab] = useState<RadusTab>('performance');
   const [linuxModalOpen, setLinuxModalOpen] = useState(false);
   const [showConfirmed, setShowConfirmed] = useState(false);
+  const notifySupported = typeof Notification !== 'undefined';
+  const [notifyPermission, setNotifyPermission] = useState<NotificationPermission>(() =>
+    typeof Notification !== 'undefined' ? Notification.permission : 'denied'
+  );
 
   const launcher = useLauncherBridge();
   const mouse = useMouseController();
@@ -42,6 +45,20 @@ export function App() {
 
   const t = TRANSLATIONS[lang];
   const webHidSupported = WebHidTransport.isSupported();
+
+  const handleRequestNotify = () => {
+    if (!notifySupported) return;
+    void Notification.requestPermission().then((perm) => {
+      setNotifyPermission(perm);
+    });
+  };
+
+  useEffect(() => {
+    if (mouse.state.chargeCompleteSeq === 0) return;
+    if (notifySupported && Notification.permission === 'granted') {
+      new Notification(t.charge.notifyTitle, { body: t.charge.notifyBody });
+    }
+  }, [mouse.state.chargeCompleteSeq, notifySupported, t.charge.notifyBody, t.charge.notifyTitle]);
 
   const handleSetLang = (next: Lang) => {
     setLang(next);
@@ -258,7 +275,13 @@ export function App() {
                   ) : (
                     <>
                       {mouse.state.batteryView && (
-                        <ChargingCard view={mouse.state.batteryView} t={t} />
+                        <ChargingCard
+                          view={mouse.state.batteryView}
+                          t={t}
+                          notifySupported={notifySupported}
+                          notifyPermission={notifyPermission}
+                          onRequestNotify={handleRequestNotify}
+                        />
                       )}
 
                       {mouse.state.deviceInfo && radusTab === 'performance' && (
@@ -280,14 +303,6 @@ export function App() {
                               disabled={controlsDisabled}
                               t={t}
                               onSelect={mouse.applyPollingRate}
-                            />
-
-                            <SensorCard
-                              sensor={mouse.state.sensor}
-                              saving={mouse.state.savingSection === 'sensor'}
-                              disabled={controlsDisabled}
-                              t={t}
-                              onApply={mouse.applySensor}
                             />
 
                             <PowerDebounceCard

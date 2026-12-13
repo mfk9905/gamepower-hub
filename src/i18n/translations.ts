@@ -42,17 +42,6 @@ export interface Translations {
     savedBanner: string;
     errorPrefix: string;
   };
-  sensor: {
-    title: string;
-    subtitle: string;
-    lodLabel: string;
-    lodLow: string;
-    lodHigh: string;
-    angleSnap: string;
-    angleSnapHint: string;
-    rippleControl: string;
-    rippleControlHint: string;
-  };
   lab: {
     hzTitle: string;
     hzSubtitle: string;
@@ -71,6 +60,7 @@ export interface Translations {
   };
   charge: {
     chargingTitle: string;
+    chargingActiveSub: string;
     chargingElevatedSub: string;
     chargingDirectSub: string;
     chargingBadge: string;
@@ -79,8 +69,14 @@ export interface Translations {
     fullBadge: string;
     wirelessTitle: string;
     wirelessSub: string;
+    lowBatteryTitle: string;
+    lowBatterySub: string;
     sleepingTitle: string;
     sleepingSub: string;
+    notifyBtn: string;
+    notifyEnabled: string;
+    notifyTitle: string;
+    notifyBody: string;
   };
   dpi: {
     title: string;
@@ -123,11 +119,6 @@ export interface Translations {
     testedLabel: string;
     lastKeyLabel: string;
     resetBtn: string;
-    guideTitle: string;
-    guideSubtitle: string;
-    connectionStatusTitle: string;
-    connectionReadySub: string;
-    connectionIdleSub: string;
     lighting: {
       title: string;
       subtitle: string;
@@ -243,17 +234,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       savedBanner: 'Ayarlar fare belleğine kaydedildi.',
       errorPrefix: 'Hata:',
     },
-    sensor: {
-      title: 'Sensör Ayarları',
-      subtitle: 'Kalkış mesafesi (LOD) ve takip hassasiyeti',
-      lodLabel: 'Kalkış Mesafesi (LOD)',
-      lodLow: '1 mm (Düşük)',
-      lodHigh: '2 mm (Yüksek)',
-      angleSnap: 'Angle Snapping',
-      angleSnapHint: 'Yatay ve dikey hareketleri düz çizgiye hizalar',
-      rippleControl: 'Ripple Control',
-      rippleControlHint: 'Yüksek DPI değerlerinde sensör titremesini yumuşatır',
-    },
     lab: {
       hzTitle: 'Canlı Polling Rate Ölçer',
       hzSubtitle: 'Tarayıcıdaki gerçek raporlama hızını ölçün',
@@ -272,6 +252,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     },
     charge: {
       chargingTitle: 'Şarj Oluyor',
+      chargingActiveSub: 'USB üzerinden aktif şarj sürüyor · Tam dolunca bildirilecek',
       chargingElevatedSub: 'Son kablosuz pil: %{last} · USB gücü altında gerçek dolum devam ediyor',
       chargingDirectSub: 'USB kablosu üzerinden şarj ediliyor · %{pct}',
       chargingBadge: 'Aktif Şarj',
@@ -280,8 +261,14 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       fullBadge: 'Tam Doldu',
       wirelessTitle: 'Kablosuz Pil · %{pct}',
       wirelessSub: '2.4 GHz alıcı üzerinden canlı pil seviyesi',
+      lowBatteryTitle: 'Düşük Pil · %{pct}',
+      lowBatterySub: 'Şarj etmek için USB kablosunu bağlayın',
       sleepingTitle: 'Son Bilinen Pil · %{pct}',
       sleepingSub: 'Fare uykuda — uyandırmak için hareket ettirin',
+      notifyBtn: 'Dolunca Bildir',
+      notifyEnabled: 'Bildirim Açık',
+      notifyTitle: 'GamePower Radus Şarj Oldu',
+      notifyBody: 'Pil %100 doldu. Kabloyu çıkarıp kablosuz kullanabilirsiniz.',
     },
     dpi: {
       title: 'DPI Kademeleri',
@@ -333,12 +320,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       testedLabel: 'Test Edilen',
       lastKeyLabel: 'Son Tuş',
       resetBtn: 'Sıfırla',
-      guideTitle: 'Bağlantı & FN Kısayolları Rehberi',
-      guideSubtitle: 'Klavyenin üzerindeki yerleşik aydınlatma ve fonksiyon kısayolları',
-      connectionStatusTitle: 'Klavye Bağlantı Durumu',
-      connectionReadySub: 'GamePower Lyra 60M USB üzerinden bağlı ve kullanıma hazır.',
-      connectionIdleSub:
-        'Canlı tuş testi hemen çalışır. Klavyeyi Hub’a tanıtmak için "Klavyeyi Bağla"ya tıklayın.',
       lighting: {
         title: 'RGB Aydınlatma',
         subtitle: 'Klavye üzerindeki 16 resmi aydınlatma efekti, renk, parlaklık ve hız ayarı',
@@ -454,17 +435,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       savedBanner: 'Settings saved to mouse memory.',
       errorPrefix: 'Error:',
     },
-    sensor: {
-      title: 'Sensor Tuning',
-      subtitle: 'Lift-off distance (LOD) and tracking precision',
-      lodLabel: 'Lift-Off Distance (LOD)',
-      lodLow: '1 mm (Low)',
-      lodHigh: '2 mm (High)',
-      angleSnap: 'Angle Snapping',
-      angleSnapHint: 'Straightens horizontal and vertical movements',
-      rippleControl: 'Ripple Control',
-      rippleControlHint: 'Smooths sensor jitter at high DPI values',
-    },
     lab: {
       hzTitle: 'Live Polling Rate Meter',
       hzSubtitle: 'Measure actual browser mouse report rate in real time',
@@ -483,6 +453,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     },
     charge: {
       chargingTitle: 'Charging',
+      chargingActiveSub: 'Actively charging over USB · Ready notice when full',
       chargingElevatedSub: 'Last wireless battery: {last}% · Actively charging over USB',
       chargingDirectSub: 'Charging over USB cable · {pct}%',
       chargingBadge: 'Charging',
@@ -491,8 +462,14 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       fullBadge: 'Full',
       wirelessTitle: 'Wireless Battery · {pct}%',
       wirelessSub: 'Live battery level via 2.4 GHz receiver',
+      lowBatteryTitle: 'Low Battery · {pct}%',
+      lowBatterySub: 'Connect USB cable to recharge',
       sleepingTitle: 'Last Known Battery · {pct}%',
       sleepingSub: 'Mouse is sleeping — move it to wake up',
+      notifyBtn: 'Notify When Full',
+      notifyEnabled: 'Alerts On',
+      notifyTitle: 'GamePower Radus Charged',
+      notifyBody: 'Battery reached 100%. Ready for wireless use.',
     },
     dpi: {
       title: 'DPI Stages',
@@ -544,12 +521,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       testedLabel: 'Tested',
       lastKeyLabel: 'Last Key',
       resetBtn: 'Reset',
-      guideTitle: 'Connection & FN Shortcuts Guide',
-      guideSubtitle: 'Built-in onboard lighting and function shortcuts',
-      connectionStatusTitle: 'Keyboard Connection Status',
-      connectionReadySub: 'GamePower Lyra 60M is connected over USB and ready.',
-      connectionIdleSub:
-        'Live key testing works right away. Click "Connect Keyboard" to pair Lyra with the Hub.',
       lighting: {
         title: 'RGB Lighting',
         subtitle: '16 official onboard lighting effects, colors, brightness, and speed',

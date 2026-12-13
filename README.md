@@ -10,15 +10,15 @@
 
 ### GamePower Radus (`249A:5C2F / 248A:5C2F` · `248A:5D2E / 5C2E / 5E2E`)
 - **DPI Kademeleri & LED Renkleri:** 1–6 arası kademe sayısı, aktif kademe seçimi, sensöre göre kademe başına DPI ve LED rengi ayarı, donanıma yazma sonrası geri okuma (read-back) doğrulaması.
-- **Polling Rate & Sensör Ayarları:** 125–1000 Hz raporlama hızı, **LOD (1 mm / 2 mm)**, **Angle Snapping** ve **Ripple Control**.
+- **Polling Rate:** 125–1000 Hz raporlama hızı seçimi ve geri okuma doğrulaması.
 - **Güç & Debounce:** Uyku zamanlayıcısı (10 sn – 30 dk), hareketle uyandırma ve 0–20 ms tuş debounce ayarı.
-- **Kesintisiz Geçiş & Akıllı Şarj Takibi:** Kablosuz alıcı ↔ USB kablo geçişinde otomatik tanıma ve uykudan otomatik uyanma; USB şarjı sırasında son kablosuz pil yüzdesini hatırlayan akışkan şarj animasyonu, süre sayacı ve dolum tamamlandığında (`charging = 0`) "Şarj Tamamlandı · %100" durumu.
+- **Kesintisiz Geçiş & Akıllı Şarj Takibi:** Kablosuz alıcı ↔ USB kablo geçişinde otomatik tanıma ve uykudan otomatik uyanma; kablosuz modda 30 sn'de bir canlı pil güncellemesi, sol menüde pil yüzdesi, düşük pil (≤ %20) uyarısı, kablolu şarjda sahte `%100` yerine akışkan şarj göstergesi ve tam dolumda (`charging = 0`) tarayıcı bildirimi.
 - **Canlı Fare Test Laboratuvarı:** Gerçek zamanlı Polling Rate (Hz) ölçer ve switch çift tıklama (double-click bounce) testi.
 
 ### GamePower Lyra 60M (`32C2:0015`)
 - **16 Resmi RGB Efekti & Kontroller:** 16 yerleşik efekt, 8 renk önayarı (Gökkuşağı dahil), parlaklık, hız ve yön kontrolü.
 - **Tuş Başına Özel RGB (Per-Key Mod 16):** 62 tuşu tek tek veya sürükleyerek boyama, canlı **Arka Plan Rengi** ve **Parlaklık** ayarı, hazır FPS/MOBA/Kodlama şablonları ve klavye belleğine kaydetme/okuma.
-- **62 Tuşlu Canlı Tuş Testi & `FN` Rehberi:** %60 Türkçe Q yerleşimde anlık/tepe NKRO sayacı, basım süresi (`ms`) ve yerleşik `FN` kısayolları.
+- **62 Tuşlu Canlı Tuş Testi:** %60 Türkçe Q yerleşimde anlık/tepe NKRO sayacı ve basım süresi (`ms`).
 
 ### Sıfır Kurulum Web & Çift Tıklanabilir Tek-Dosya Başlatıcı
 - **Canlı Web (PWA):** Chrome, Brave, Edge veya Vivaldi üzerinden doğrudan açılır: `https://mfk9905.github.io/gamepower-hub/`

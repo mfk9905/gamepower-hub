@@ -14,7 +14,6 @@ import type {
   PollingRateHz,
   PowerConfig,
   RgbColor,
-  SensorConfig,
 } from '../protocol/types';
 import { WebHidTransport, isXctechMouseDevice } from '../protocol/webhidTransport';
 import {
@@ -25,18 +24,17 @@ import {
   buildSetDpiPayload,
   buildSetPowerPayload,
   buildSetRatePayload,
-  buildSetSensorPayload,
   parseDeviceInfo,
   parseDpi,
   parseDpiColors,
   parsePollingRate,
   parsePower,
   parseReceiverFw,
-  parseSensor,
 } from '../protocol/xctech';
 
 const WIRED_POLL_INTERVAL_MS = 15_000;
 const WIRELESS_WAKE_POLL_MS = 2_000;
+const WIRELESS_BATTERY_POLL_MS = 30_000;
 const DPI_CACHE_STORAGE_KEY = 'gamepower-hub:radus-dpi-cache';
 
 function loadCachedDpiStages(): number[] | undefined {
@@ -82,16 +80,16 @@ async function sendWithWirelessRetry(
 export interface MouseControllerState {
   mode: ConnectionMode;
   busy: boolean;
-  savingSection: 'dpi' | 'rate' | 'power' | 'sensor' | null;
+  savingSection: 'dpi' | 'rate' | 'power' | null;
   deviceInfo: MouseDeviceInfo | null;
   batteryView: BatteryViewModel | null;
   pollingRate: PollingRateHz;
   dpi: DpiConfig;
   power: PowerConfig;
-  sensor: SensorConfig;
   errorCode: MouseErrorCode | null;
   errorDetail: string | null;
   toastSeq: number;
+  chargeCompleteSeq: number;
 }
 
 const DEFAULT_DPI: DpiConfig = {
@@ -108,32 +106,24 @@ const DEFAULT_POWER: PowerConfig = {
   debounceMs: 8,
 };
 
-const DEFAULT_SENSOR: SensorConfig = {
-  lodMm: 2,
-  angleSnap: false,
-  rippleControl: false,
-  extraByte3: 0,
-  extraByte4: 0,
-};
-
 export function useMouseController() {
   const transportRef = useRef<WebHidTransport | null>(null);
   const unsubsRef = useRef<Array<() => void>>([]);
   const syncInFlightRef = useRef(false);
+  const wasWiredChargingRef = useRef(false);
+  const notifiedFullRef = useRef(false);
 
   const [mode, setMode] = useState<ConnectionMode>('disconnected');
   const [busy, setBusy] = useState(false);
-  const [savingSection, setSavingSection] = useState<
-    'dpi' | 'rate' | 'power' | 'sensor' | null
-  >(null);
+  const [savingSection, setSavingSection] = useState<'dpi' | 'rate' | 'power' | null>(null);
   const [deviceInfo, setDeviceInfo] = useState<MouseDeviceInfo | null>(null);
   const [pollingRate, setPollingRate] = useState<PollingRateHz>(1000);
   const [dpi, setDpi] = useState<DpiConfig>(DEFAULT_DPI);
   const [power, setPower] = useState<PowerConfig>(DEFAULT_POWER);
-  const [sensor, setSensor] = useState<SensorConfig>(DEFAULT_SENSOR);
   const [errorCode, setErrorCode] = useState<MouseErrorCode | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [toastSeq, setToastSeq] = useState(0);
+  const [chargeCompleteSeq, setChargeCompleteSeq] = useState(0);
 
   const [lastWireless, setLastWireless] = useState<WirelessBatterySnapshot | null>(() =>
     loadLastWirelessBattery()
@@ -177,11 +167,18 @@ export function useMouseController() {
         setLastWireless({ battery: info.battery, timestamp: now });
       }
       if (activeMode === 'wired' && info.charging) {
+        wasWiredChargingRef.current = true;
+        notifiedFullRef.current = false;
         setChargingStartedAt((prev) => prev ?? Date.now());
-      } else if (activeMode !== 'wired' || !info.charging) {
-        if (activeMode !== 'wired') {
-          setChargingStartedAt(null);
+      } else if (activeMode === 'wired' && !info.charging) {
+        if (wasWiredChargingRef.current && !notifiedFullRef.current) {
+          notifiedFullRef.current = true;
+          setChargeCompleteSeq((n) => n + 1);
         }
+      } else {
+        wasWiredChargingRef.current = false;
+        notifiedFullRef.current = false;
+        setChargingStartedAt(null);
       }
     },
     []
@@ -250,13 +247,6 @@ export function useMouseController() {
 
         const powerReply = await sendWithWirelessRetry(transport, activeMode, CMD.GET_POWER);
         setPower(parsePower(powerReply));
-
-        try {
-          const sensorReply = await sendWithWirelessRetry(transport, activeMode, CMD.GET_SENSOR);
-          setSensor(parseSensor(sensorReply));
-        } catch {
-          // Optional on older variants
-        }
       } catch (err) {
         handleError(err);
       } finally {
@@ -292,6 +282,8 @@ export function useMouseController() {
       });
 
       const unsubDisconnect = transport.onDisconnect(() => {
+        wasWiredChargingRef.current = false;
+        notifiedFullRef.current = false;
         setMode('disconnected');
         setDeviceInfo(null);
         setChargingStartedAt(null);
@@ -327,6 +319,8 @@ export function useMouseController() {
   }, [attachAndConnect]);
 
   const disconnect = useCallback(async () => {
+    wasWiredChargingRef.current = false;
+    notifiedFullRef.current = false;
     await cleanupTransport();
     setMode('disconnected');
     setDeviceInfo(null);
@@ -402,6 +396,31 @@ export function useMouseController() {
 
     return () => clearInterval(timer);
   }, [mode, deviceInfo, errorCode, syncFromMouse, updateBatterySnapshot]);
+
+  // Poll GET_INFO every 30s while wireless and online for live battery updates
+  useEffect(() => {
+    if (mode !== 'wireless' || !deviceInfo?.online) return;
+
+    const timer = setInterval(() => {
+      const t = transportRef.current;
+      if (!t || t.mode !== 'wireless' || syncInFlightRef.current) return;
+      void (async () => {
+        try {
+          const infoReply = await t.sendCommand(CMD.GET_INFO);
+          const info = parseDeviceInfo(infoReply, deviceInfo.receiverFirmware ?? null);
+          setDeviceInfo((prev) => ({
+            ...info,
+            receiverFirmware: prev?.receiverFirmware ?? info.receiverFirmware,
+          }));
+          updateBatterySnapshot('wireless', info);
+        } catch {
+          // Ignore transient wireless battery poll errors
+        }
+      })();
+    }, WIRELESS_BATTERY_POLL_MS);
+
+    return () => clearInterval(timer);
+  }, [mode, deviceInfo?.online, deviceInfo?.receiverFirmware, updateBatterySnapshot]);
 
   // Poll GET_INFO every 15s while wired to track charging completion & battery changes
   useEffect(() => {
@@ -541,32 +560,6 @@ export function useMouseController() {
     [clearError, handleError]
   );
 
-  const applySensor = useCallback(
-    async (nextSensor: SensorConfig) => {
-      const t = transportRef.current;
-      if (!t || t.mode === 'disconnected') return;
-      setSavingSection('sensor');
-      clearError();
-      try {
-        await sendWithWirelessRetry(
-          t,
-          t.mode,
-          CMD.SET_SENSOR,
-          buildSetSensorPayload(nextSensor),
-          true
-        );
-        const verify = await sendWithWirelessRetry(t, t.mode, CMD.GET_SENSOR);
-        setSensor(parseSensor(verify));
-        setToastSeq((n) => n + 1);
-      } catch (err) {
-        handleError(err);
-      } finally {
-        setSavingSection(null);
-      }
-    },
-    [clearError, handleError]
-  );
-
   useEffect(() => {
     return () => {
       void cleanupTransport();
@@ -596,10 +589,10 @@ export function useMouseController() {
       pollingRate,
       dpi,
       power,
-      sensor,
       errorCode,
       errorDetail,
       toastSeq,
+      chargeCompleteSeq,
     } satisfies MouseControllerState,
     connect,
     disconnect,
@@ -607,7 +600,6 @@ export function useMouseController() {
     applyPollingRate,
     applyDpi,
     applyPower,
-    applySensor,
     clearError,
   };
 }

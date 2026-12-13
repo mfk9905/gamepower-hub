@@ -1,21 +1,33 @@
-import { Battery, BatteryFull, Moon, Zap } from 'lucide-react';
+import { Battery, BatteryFull, BatteryLow, Bell, BellRing, Moon, Zap } from 'lucide-react';
 import type { Translations } from '../i18n/translations';
 import { type BatteryViewModel, formatElapsedMMSS } from '../protocol/charging';
 
 interface ChargingCardProps {
   view: BatteryViewModel;
   t: Translations;
+  notifySupported?: boolean;
+  notifyPermission?: NotificationPermission;
+  onRequestNotify?: () => void;
 }
 
-export function ChargingCard({ view, t }: ChargingCardProps) {
+export function ChargingCard({
+  view,
+  t,
+  notifySupported = false,
+  notifyPermission = 'denied',
+  onRequestNotify,
+}: ChargingCardProps) {
   let title = '';
   let subtitle = '';
   let badgeText = '';
+  let visualClass: string = view.state;
 
   if (view.state === 'charging') {
     const elapsed = formatElapsedMMSS(view.elapsedSeconds);
     title = `${t.charge.chargingTitle} · ${elapsed}`;
-    if (view.isVoltageElevated && view.lastWirelessBattery !== null) {
+    if (view.isIndeterminate) {
+      subtitle = t.charge.chargingActiveSub;
+    } else if (view.isVoltageElevated && view.lastWirelessBattery !== null) {
       subtitle = t.charge.chargingElevatedSub.replace('{last}', String(view.lastWirelessBattery));
     } else {
       subtitle = t.charge.chargingDirectSub.replace(
@@ -32,6 +44,11 @@ export function ChargingCard({ view, t }: ChargingCardProps) {
     title = t.charge.sleepingTitle.replace('{pct}', String(view.displayPercent ?? 0));
     subtitle = t.charge.sleepingSub;
     badgeText = t.sidebar.sleeping;
+  } else if (view.isLowBattery) {
+    visualClass = 'low';
+    title = t.charge.lowBatteryTitle.replace('{pct}', String(view.displayPercent ?? 0));
+    subtitle = t.charge.lowBatterySub;
+    badgeText = `${view.displayPercent ?? 0}%`;
   } else {
     title = t.charge.wirelessTitle.replace('{pct}', String(view.displayPercent ?? 0));
     subtitle = t.charge.wirelessSub;
@@ -42,10 +59,11 @@ export function ChargingCard({ view, t }: ChargingCardProps) {
     <section aria-label={title} className="charge-card">
       <div className="charge-top">
         <div className="charge-left">
-          <div className={`charge-icon-box ${view.state}`}>
+          <div className={`charge-icon-box ${visualClass}`}>
             {view.state === 'charging' && <Zap size={18} />}
             {view.state === 'full' && <BatteryFull size={18} />}
-            {view.state === 'wireless' && <Battery size={18} />}
+            {view.state === 'wireless' &&
+              (view.isLowBattery ? <BatteryLow size={18} /> : <Battery size={18} />)}
             {view.state === 'sleeping' && <Moon size={18} />}
           </div>
           <div>
@@ -54,16 +72,38 @@ export function ChargingCard({ view, t }: ChargingCardProps) {
           </div>
         </div>
 
-        <span className="charge-pill tabular-nums">{badgeText}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {view.state === 'charging' && notifySupported && notifyPermission === 'default' && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onRequestNotify}
+            >
+              <Bell size={13} />
+              {t.charge.notifyBtn}
+            </button>
+          )}
+          {view.state === 'charging' && notifySupported && notifyPermission === 'granted' && (
+            <span className="charge-pill" title={t.charge.notifyEnabled}>
+              <BellRing size={12} style={{ marginRight: 5, verticalAlign: '-2px' }} />
+              {t.charge.notifyEnabled}
+            </span>
+          )}
+          <span className={`charge-pill ${visualClass} tabular-nums`}>{badgeText}</span>
+        </div>
       </div>
 
       <div className="charge-track">
-        <div
-          className={`charge-fill ${view.state}`}
-          style={{ width: `${Math.max(4, Math.min(100, view.progressWidth))}%` }}
-        >
-          {view.state === 'charging' && <div className="charge-shimmer" />}
-        </div>
+        {view.isIndeterminate ? (
+          <div className="charge-fill charging indeterminate" />
+        ) : (
+          <div
+            className={`charge-fill ${visualClass}`}
+            style={{ width: `${Math.max(4, Math.min(100, view.progressWidth))}%` }}
+          >
+            {view.state === 'charging' && <div className="charge-shimmer" />}
+          </div>
+        )}
       </div>
     </section>
   );

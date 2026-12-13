@@ -46,14 +46,6 @@ export interface PowerConfig {
   debounceMs: number;
 }
 
-export interface SensorConfig {
-  lodMm: 1 | 2;
-  angleSnap: boolean;
-  rippleControl: boolean;
-  extraByte3?: number;
-  extraByte4?: number;
-}
-
 export interface StatusFrame {
   online: boolean;
   battery: number;

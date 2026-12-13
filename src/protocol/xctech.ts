@@ -4,7 +4,6 @@ import type {
   PollingRateHz,
   PowerConfig,
   RgbColor,
-  SensorConfig,
   SensorSpec,
   StatusFrame,
 } from './types';
@@ -21,14 +20,12 @@ export const CMD = {
   SET_RATE: 0x02,
   SET_DPI: 0x03,
   SET_DPI_COLORS: 0x04,
-  SET_SENSOR: 0x06,
   SET_POWER: 0x07,
   GET_INFO: 0x10,
   INIT_PING: 0x11,
   GET_RATE: 0x12,
   GET_DPI: 0x13,
   GET_DPI_COLORS: 0x14,
-  GET_SENSOR: 0x16,
   GET_POWER: 0x17,
   GET_RECEIVER_FW: 0x20,
   STATUS_FRAME: 0xc0,
@@ -38,14 +35,12 @@ export const CMD_NAMES: Record<number, string> = {
   [CMD.SET_RATE]: 'SET_RATE',
   [CMD.SET_DPI]: 'SET_DPI',
   [CMD.SET_DPI_COLORS]: 'SET_DPI_COLORS',
-  [CMD.SET_SENSOR]: 'SET_SENSOR',
   [CMD.SET_POWER]: 'SET_POWER',
   [CMD.GET_INFO]: 'GET_INFO',
   [CMD.INIT_PING]: 'INIT_PING',
   [CMD.GET_RATE]: 'GET_RATE',
   [CMD.GET_DPI]: 'GET_DPI',
   [CMD.GET_DPI_COLORS]: 'GET_DPI_COLORS',
-  [CMD.GET_SENSOR]: 'GET_SENSOR',
   [CMD.GET_POWER]: 'GET_POWER',
   [CMD.GET_RECEIVER_FW]: 'GET_RECEIVER_FW',
   [CMD.STATUS_FRAME]: 'STATUS_FRAME',
@@ -416,24 +411,4 @@ export function parseStatusFrame(buf: Uint8Array): StatusFrame | null {
     online: buf[1] === 1,
     battery: Math.min(100, Math.max(0, buf[2])),
   };
-}
-
-export function parseSensor(buf: Uint8Array): SensorConfig {
-  return {
-    lodMm: buf[4] === 1 ? 1 : 2,
-    angleSnap: buf[5] !== 0,
-    rippleControl: buf[6] !== 0,
-    extraByte3: buf[7] ?? 0,
-    extraByte4: buf[8] ?? 0,
-  };
-}
-
-export function buildSetSensorPayload(cfg: SensorConfig): Uint8Array {
-  return new Uint8Array([
-    cfg.lodMm === 1 ? 1 : 2,
-    cfg.angleSnap ? 1 : 0,
-    cfg.rippleControl ? 1 : 0,
-    cfg.extraByte3 ?? 0,
-    cfg.extraByte4 ?? 0,
-  ]);
 }

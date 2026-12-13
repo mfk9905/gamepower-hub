@@ -7,7 +7,6 @@ import {
   buildSetDpiPayload,
   buildSetPowerPayload,
   buildSetRatePayload,
-  buildSetSensorPayload,
   byteToRate,
   computeChecksum,
   decodeDpi,
@@ -18,7 +17,6 @@ import {
   parsePollingRate,
   parsePower,
   parseReceiverFw,
-  parseSensor,
   parseStatusFrame,
   rateToByte,
   verifyChecksum,
@@ -186,36 +184,6 @@ describe('XCTECH 32-byte protocol codec', () => {
       moveWakeup: false,
       moveCloseLight: true,
       debounceMs: 4,
-    });
-
-    // Update sensor LOD/AngleSnap/RippleControl and verify byte mapping + extraByte3 preservation
-    const liveCapture = new Uint8Array(32);
-    liveCapture.set([0x16, 0x00, 0x01, 0x05, 0x02, 0x00, 0x01, 0x01, 0x00]);
-    expect(parseSensor(liveCapture)).toEqual({
-      lodMm: 2,
-      angleSnap: false,
-      rippleControl: true,
-      extraByte3: 1,
-      extraByte4: 0,
-    });
-
-    const sensorPayload = buildSetSensorPayload({
-      lodMm: 2,
-      angleSnap: true,
-      rippleControl: false,
-      extraByte3: 1,
-      extraByte4: 0,
-    });
-    expect(Array.from(sensorPayload)).toEqual([2, 1, 0, 1, 0]);
-
-    await mock.sendCommand(CMD.SET_SENSOR, sensorPayload, true);
-    const sensorReply = await mock.sendCommand(CMD.GET_SENSOR);
-    expect(parseSensor(sensorReply)).toEqual({
-      lodMm: 2,
-      angleSnap: true,
-      rippleControl: false,
-      extraByte3: 1,
-      extraByte4: 0,
     });
 
     await mock.disconnect();

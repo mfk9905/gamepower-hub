@@ -1,7 +1,7 @@
 import { CheckCircle2, Keyboard, Palette, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Lang, Translations } from '../i18n/translations';
-import { LYRA_FN_SHORTCUTS, LYRA_ROWS, LYRA_TOTAL_KEYS } from '../keyboard/lyraLayout';
+import { LYRA_ROWS, LYRA_TOTAL_KEYS } from '../keyboard/lyraLayout';
 import {
   LYRA_LED_COLORS,
   LYRA_LED_MODES,
@@ -445,30 +445,6 @@ export function KeyboardView({
                   </div>
                 ))}
               </div>
-            </div>
-          </section>
-
-          <section className="card">
-            <header className="card-header">
-              <div>
-                <h2 className="card-title">{t.lyra.guideTitle}</h2>
-                <p className="card-subtitle">
-                  {connected ? t.lyra.connectionReadySub : t.lyra.connectionIdleSub}
-                </p>
-              </div>
-              <span className="hw-badge">
-                <span className={`dot-sm ${connected ? 'connected' : 'muted'}`} />
-                {connected ? t.lyra.connectedBadge : t.lyra.disconnectedBadge}
-              </span>
-            </header>
-
-            <div className="fn-grid">
-              {LYRA_FN_SHORTCUTS.map((item) => (
-                <div key={item.combo} className="fn-item">
-                  <span className="fn-combo">{item.combo}</span>
-                  <span className="fn-desc">{lang === 'tr' ? item.tr : item.en}</span>
-                </div>
-              ))}
             </div>
           </section>
         </>

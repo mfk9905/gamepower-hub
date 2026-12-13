@@ -174,20 +174,3 @@ export const LYRA_CUSTOM_PRESETS: Record<
   allWhite: mapCodes([], '#ffffff'),
   clear: mapCodes([], '#000000'),
 };
-
-export interface FnShortcutItem {
-  combo: string;
-  tr: string;
-  en: string;
-}
-
-export const LYRA_FN_SHORTCUTS: FnShortcutItem[] = [
-  { combo: 'FN + \\', tr: 'RGB Aydınlatma Modunu Değiştir', en: 'Cycle RGB Lighting Mode' },
-  { combo: 'FN + Tab', tr: 'RGB Renk Paletini Değiştir', en: 'Switch RGB Color Preset' },
-  { combo: 'FN + ↑ / ↓', tr: 'Aydınlatma Parlaklığını Artır / Azalt', en: 'Increase / Decrease Brightness' },
-  { combo: 'FN + ← / →', tr: 'Efekt Hızını Yavaşlat / Hızlandır', en: 'Adjust Lighting Effect Speed' },
-  { combo: 'FN + Win', tr: 'Windows Tuşunu Kilitle / Aç', en: 'Lock / Unlock Windows Key' },
-  { combo: 'FN + 1..0', tr: 'F1 – F10 Fonksiyon Tuşları', en: 'F1 – F10 Function Keys' },
-  { combo: 'FN + - / =', tr: 'F11 / F12 Fonksiyon Tuşları', en: 'F11 / F12 Function Keys' },
-  { combo: 'FN + Space (3 sn)', tr: 'Klavyeyi Fabrika Ayarlarına Sıfırla', en: 'Reset Keyboard to Factory Defaults' },
-];
