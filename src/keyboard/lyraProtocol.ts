@@ -1,11 +1,16 @@
 export const LYRA_REPORT_ID = 0x0f;
 export const LYRA_PAYLOAD_LEN = 31;
+export const LYRA_CMD_WRITE_FLASH = 0x10;
+export const LYRA_CMD_WRITE_FIFO = 0x11;
+export const LYRA_CMD_READ_FLASH = 0x12;
 export const LYRA_CMD_DEVICE_INFO = 0x20;
+export const LYRA_CUSTOM_LE_ADDR = 0x0e00;
+export const LYRA_CUSTOM_LE_LEN = 256;
 
 export interface LyraLedEffect {
-  mode: number;
+  mode: number; // 0..16 (16 = Custom)
   direction: 0 | 1;
-  brightness: number;
+  brightness: number; // 0..4
   speed: number; // UI scale: 0 (slow) .. 4 (fast)
   color: number; // 0..7 (7 = Rainbow)
 }
@@ -85,15 +90,13 @@ export function buildLyraGetInfoPayload(): Uint8Array<ArrayBuffer> {
 
 export function buildLyraSetLedPayload(effect: LyraLedEffect): Uint8Array<ArrayBuffer> {
   const payload = new Uint8Array(new ArrayBuffer(LYRA_PAYLOAD_LEN));
-  const mode = clampInt(effect.mode, 0, 15);
+  const mode = clampInt(effect.mode, 0, 16);
   const direction = effect.direction === 1 ? 1 : 0;
   const brightness = clampInt(effect.brightness, 0, 4);
   const uiSpeed = clampInt(effect.speed, 0, 4);
   const hwSpeed = 4 - uiSpeed;
   const color = clampInt(effect.color, 0, 7);
 
-  // KBDriver offsets shifted by -1 because WebHID sends Report ID 0x0F separately:
-  // buf[8] -> payload[7], buf[10] -> payload[9], buf[11] -> payload[10]
   payload[0] = LYRA_CMD_DEVICE_INFO;
   payload[7] = (mode & 0x1f) | ((direction & 0x01) << 5) | 0xc0;
   payload[9] = (brightness & 0x07) | ((hwSpeed & 0x07) << 4) | 0x88;
@@ -106,19 +109,17 @@ export function parseLyraDeviceInfo(reply: Uint8Array): LyraDeviceInfo | null {
     return null;
   }
 
-  const mode = clampInt(reply[7] & 0x1f, 0, 15);
+  const mode = clampInt(reply[7] & 0x1f, 0, 16);
   const direction: 0 | 1 = ((reply[7] >> 5) & 0x01) === 1 ? 1 : 0;
   const brightness = clampInt(reply[9] & 0x07, 0, 4);
   const hwSpeed = clampInt((reply[9] >> 4) & 0x07, 0, 4);
   const speed = clampInt(4 - hwSpeed, 0, 4);
   const color = clampInt(reply[10] & 0x07, 0, 7);
 
-  // ModelID uint32 LE at reply[13..16] (Go buf[14..17])
   const modelNum =
     (reply[13] | (reply[14] << 8) | (reply[15] << 16) | (reply[16] << 24)) >>> 0;
   const modelId = `0x${modelNum.toString(16).toUpperCase().padStart(8, '0')}`;
 
-  // Firmware uint16 BE at reply[17..18] (Go buf[18..19])
   const fwMajor = reply[17];
   const fwMinor = reply[18];
   const firmware = `${fwMajor.toString(16).toUpperCase()}.${fwMinor
@@ -137,4 +138,114 @@ export function parseLyraDeviceInfo(reply: Uint8Array): LyraDeviceInfo | null {
       color,
     },
   };
+}
+
+function parseHexColor(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '').trim();
+  if (clean.length !== 6) return [0, 0, 0];
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return [0, 0, 0];
+  return [r, g, b];
+}
+
+function toHexColor(r: number, g: number, b: number): string {
+  const h = (v: number) => Math.min(255, Math.max(0, v)).toString(16).padStart(2, '0');
+  return `#${h(r)}${h(g)}${h(b)}`;
+}
+
+export function encodeLyraCustomLe(colorMap: Record<number, string>): Uint8Array {
+  const buf = new Uint8Array(LYRA_CUSTOM_LE_LEN);
+  for (const [k, hex] of Object.entries(colorMap)) {
+    const idx = Number(k);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= 120) continue;
+    const [r, g, b] = parseHexColor(hex);
+    const val = ((r >> 3) & 0x1f) | (((g >> 3) & 0x1f) << 5) | (((b >> 3) & 0x1f) << 10);
+    buf[idx * 2] = val & 0xff;
+    buf[idx * 2 + 1] = (val >> 8) & 0xff;
+  }
+
+  let xor = 0x5a;
+  for (let i = 0; i < 0xfe; i++) {
+    xor ^= buf[i];
+  }
+  buf[0xfe] = xor & 0xff;
+  buf[0xff] = 0xa5;
+  return buf;
+}
+
+export function decodeLyraCustomLe(buf: Uint8Array): Record<number, string> | null {
+  if (buf.length < LYRA_CUSTOM_LE_LEN || buf[0xff] !== 0xa5) return null;
+  let xor = 0x5a;
+  for (let i = 0; i < 0xfe; i++) {
+    xor ^= buf[i];
+  }
+  if ((xor & 0xff) !== buf[0xfe]) return null;
+
+  const out: Record<number, string> = {};
+  for (let idx = 0; idx < 120; idx++) {
+    const val = buf[idx * 2] | (buf[idx * 2 + 1] << 8);
+    if (val === 0) {
+      out[idx] = '#000000';
+      continue;
+    }
+    const r5 = val & 0x1f;
+    const g5 = (val >> 5) & 0x1f;
+    const b5 = (val >> 10) & 0x1f;
+    const expand = (c5: number) => (c5 << 3) | (c5 >> 2);
+    out[idx] = toHexColor(expand(r5), expand(g5), expand(b5));
+  }
+  return out;
+}
+
+export function calcLyraChecksum16(page: Uint8Array): number {
+  let sum = 0xfa21;
+  const half = page.length >> 1;
+  for (let i = 0; i < half; i++) {
+    const word = page[i] | (page[i + 1] << 8);
+    sum = (sum + word) & 0xffff;
+  }
+  return sum;
+}
+
+export function buildLyraReadFlashPayload(
+  flashAddr: number,
+  length: number
+): Uint8Array<ArrayBuffer> {
+  const payload = new Uint8Array(new ArrayBuffer(LYRA_PAYLOAD_LEN));
+  payload[0] = LYRA_CMD_READ_FLASH;
+  payload[1] = flashAddr & 0xff;
+  payload[2] = (flashAddr >> 8) & 0xff;
+  payload[3] = length & 0xff;
+  return payload;
+}
+
+export function buildLyraWriteFifoPayload(
+  fifoOffset: number,
+  chunk: Uint8Array
+): Uint8Array<ArrayBuffer> {
+  const payload = new Uint8Array(new ArrayBuffer(LYRA_PAYLOAD_LEN));
+  const len = Math.min(28, chunk.length);
+  payload[0] = LYRA_CMD_WRITE_FIFO;
+  payload[1] = fifoOffset & 0xff;
+  payload[2] = len & 0xff;
+  payload.set(chunk.subarray(0, len), 3);
+  return payload;
+}
+
+export function buildLyraWriteFlashPayload(
+  flashAddr: number,
+  length: number,
+  checksum16: number
+): Uint8Array<ArrayBuffer> {
+  const payload = new Uint8Array(new ArrayBuffer(LYRA_PAYLOAD_LEN));
+  payload[0] = LYRA_CMD_WRITE_FLASH;
+  payload[1] = flashAddr & 0xff;
+  payload[2] = (flashAddr >> 8) & 0xff;
+  payload[3] = length & 0xff;
+  payload[4] = 0xa5;
+  payload[5] = checksum16 & 0xff;
+  payload[6] = (checksum16 >> 8) & 0xff;
+  return payload;
 }

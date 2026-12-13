@@ -10,18 +10,21 @@ import type {
 import {
   CMD,
   DEFAULT_DPI_COLORS,
+  FACTORY_BUTTONS,
   MouseError,
   buildPacket,
   buildSetDpiColorsPayload,
   buildSetDpiPayload,
   buildSetPowerPayload,
   buildSetRatePayload,
+  buildSetSensorPayload,
   computeChecksum,
   formatHex,
   getCommandName,
   parseDpi,
   parseDpiColors,
   parsePower,
+  parseSensor,
   rateToByte,
   verifyChecksum,
 } from './xctech';
@@ -46,6 +49,8 @@ export class MockMouseTransport implements MouseTransport {
     moveCloseLight: false,
     debounceMs: 8,
   };
+  private sensor = { lodMm: 2 as 1 | 2, motionSync: true, angleSnap: false };
+  private buttons = FACTORY_BUTTONS.map((b) => ({ ...b }));
   private battery = 84;
   private charging = false;
   private online = true;
@@ -80,16 +85,20 @@ export class MockMouseTransport implements MouseTransport {
   }
 
   async sendCommand(cmd: number, payload?: Uint8Array, isWrite = false): Promise<Uint8Array> {
+    const tx = buildPacket(cmd, payload, isWrite);
+    return this.sendRawPacket(tx);
+  }
+
+  async sendRawPacket(tx: Uint8Array): Promise<Uint8Array> {
     if (this._mode === 'disconnected') {
       throw new MouseError('DISCONNECTED');
     }
 
-    const tx = buildPacket(cmd, payload, isWrite);
     this.emitLog('TX', tx, 'Demo');
 
     await new Promise((r) => setTimeout(r, 25));
 
-    const rx = this.buildReply(cmd, tx);
+    const rx = this.buildReply(tx[0], tx);
     this.emitLog('RX', rx, 'Demo');
     return rx;
   }
@@ -157,6 +166,23 @@ export class MockMouseTransport implements MouseTransport {
       case CMD.SET_POWER: {
         this.power = parsePower(tx);
         return buildPacket(cmd, buildSetPowerPayload(this.power), true);
+      }
+      case CMD.GET_SENSOR:
+        return buildPacket(cmd, buildSetSensorPayload(this.sensor), true);
+      case CMD.SET_SENSOR: {
+        this.sensor = parseSensor(tx);
+        return buildPacket(cmd, buildSetSensorPayload(this.sensor), true);
+      }
+      case CMD.SET_BUTTONS: {
+        for (let i = 0; i < 6; i++) {
+          this.buttons[i] = {
+            ...this.buttons[i],
+            b0: tx[4 + i * 3],
+            b1: tx[5 + i * 3],
+            b2: tx[6 + i * 3],
+          };
+        }
+        return buildPacket(cmd, new Uint8Array([0]), true);
       }
       default: {
         const rx = new Uint8Array(32);

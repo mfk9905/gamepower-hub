@@ -127,7 +127,12 @@ export class WebHidTransport implements MouseTransport {
   }
 
   sendCommand(cmd: number, payload?: Uint8Array, isWrite = false): Promise<Uint8Array> {
-    const task = this.queue.then(() => this.executeCommand(cmd, payload, isWrite));
+    const packet = buildPacket(cmd, payload, isWrite);
+    return this.sendRawPacket(packet);
+  }
+
+  sendRawPacket(packet: Uint8Array): Promise<Uint8Array> {
+    const task = this.queue.then(() => this.executePacket(packet));
     this.queue = task.catch(() => undefined);
     return task;
   }
@@ -147,16 +152,12 @@ export class WebHidTransport implements MouseTransport {
     return () => this.disconnectListeners.delete(cb);
   }
 
-  private async executeCommand(
-    cmd: number,
-    payload?: Uint8Array,
-    isWrite = false
-  ): Promise<Uint8Array> {
+  private async executePacket(packet: Uint8Array): Promise<Uint8Array> {
     if (!this.device || !this.device.opened) {
       throw new MouseError('DISCONNECTED');
     }
 
-    const packet = buildPacket(cmd, payload, isWrite);
+    const cmd = packet[0];
     this.emitLog('TX', packet);
 
     const replyPromise = new Promise<Uint8Array>((resolve, reject) => {

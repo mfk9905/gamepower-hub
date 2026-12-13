@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { MockMouseTransport } from './mockTransport';
 import {
   CMD,
+  FACTORY_BUTTONS,
   buildPacket,
+  buildSetButtonsPacket,
   buildSetDpiColorsPayload,
   buildSetDpiPayload,
   buildSetPowerPayload,
   buildSetRatePayload,
+  buildSetSensorPayload,
   byteToRate,
   computeChecksum,
   decodeDpi,
@@ -17,6 +20,7 @@ import {
   parsePollingRate,
   parsePower,
   parseReceiverFw,
+  parseSensor,
   parseStatusFrame,
   rateToByte,
   verifyChecksum,
@@ -179,6 +183,32 @@ describe('XCTECH 32-byte protocol codec', () => {
       moveCloseLight: true,
       debounceMs: 4,
     });
+
+    // Update sensor LOD/MotionSync/AngleSnap and verify read-back
+    await mock.sendCommand(
+      CMD.SET_SENSOR,
+      buildSetSensorPayload({ lodMm: 1, motionSync: true, angleSnap: true }),
+      true
+    );
+    const sensorReply = await mock.sendCommand(CMD.GET_SENSOR);
+    expect(parseSensor(sensorReply)).toEqual({
+      lodMm: 1,
+      motionSync: true,
+      angleSnap: true,
+    });
+
+    // Build 6-button remap packet (length byte MUST be 0x0F per protocol quirk)
+    const customButtons = FACTORY_BUTTONS.map((b, idx) =>
+      idx === 5 ? { kind: 'dpi' as const, b0: 0x40, b1: 0x02, b2: 0x00 } : b
+    );
+    const btnPkt = buildSetButtonsPacket(customButtons);
+    expect(btnPkt[0]).toBe(CMD.SET_BUTTONS);
+    expect(btnPkt[2]).toBe(0x01);
+    expect(btnPkt[3]).toBe(0x0f);
+    expect(btnPkt[4 + 5 * 3]).toBe(0x40);
+    expect(btnPkt[4 + 5 * 3 + 1]).toBe(0x02);
+    expect(verifyChecksum(btnPkt)).toBe(true);
+    await mock.sendRawPacket(btnPkt);
 
     await mock.disconnect();
   });

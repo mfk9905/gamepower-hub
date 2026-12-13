@@ -7,6 +7,7 @@ import {
   saveLastWirelessBattery,
 } from '../protocol/charging';
 import type {
+  ButtonBinding,
   ConnectionMode,
   DpiConfig,
   MouseDeviceInfo,
@@ -14,35 +15,65 @@ import type {
   PollingRateHz,
   PowerConfig,
   RgbColor,
+  SensorConfig,
 } from '../protocol/types';
 import { WebHidTransport, isXctechMouseDevice } from '../protocol/webhidTransport';
 import {
   CMD,
   DEFAULT_DPI_COLORS,
+  FACTORY_BUTTONS,
   MouseError,
+  buildSetButtonsPacket,
   buildSetDpiColorsPayload,
   buildSetDpiPayload,
   buildSetPowerPayload,
   buildSetRatePayload,
+  buildSetSensorPayload,
   parseDeviceInfo,
   parseDpi,
   parseDpiColors,
   parsePollingRate,
   parsePower,
   parseReceiverFw,
+  parseSensor,
 } from '../protocol/xctech';
 
 const WIRED_POLL_INTERVAL_MS = 15_000;
+const BUTTONS_STORAGE_KEY = 'gamepower-hub:radus-buttons';
+
+function loadSavedButtons(): ButtonBinding[] {
+  try {
+    const raw = localStorage.getItem(BUTTONS_STORAGE_KEY);
+    if (!raw) return FACTORY_BUTTONS.map((b) => ({ ...b }));
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length === 6) {
+      return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return FACTORY_BUTTONS.map((b) => ({ ...b }));
+}
+
+function saveButtons(buttons: ButtonBinding[]): void {
+  try {
+    localStorage.setItem(BUTTONS_STORAGE_KEY, JSON.stringify(buttons));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export interface MouseControllerState {
   mode: ConnectionMode;
   busy: boolean;
-  savingSection: 'dpi' | 'rate' | 'power' | null;
+  savingSection: 'dpi' | 'rate' | 'power' | 'sensor' | 'buttons' | null;
   deviceInfo: MouseDeviceInfo | null;
   batteryView: BatteryViewModel | null;
   pollingRate: PollingRateHz;
   dpi: DpiConfig;
   power: PowerConfig;
+  sensor: SensorConfig;
+  buttons: ButtonBinding[];
   errorCode: MouseErrorCode | null;
   errorDetail: string | null;
   toastSeq: number;
@@ -62,6 +93,12 @@ const DEFAULT_POWER: PowerConfig = {
   debounceMs: 8,
 };
 
+const DEFAULT_SENSOR: SensorConfig = {
+  lodMm: 2,
+  motionSync: false,
+  angleSnap: false,
+};
+
 export function useMouseController() {
   const transportRef = useRef<WebHidTransport | null>(null);
   const unsubsRef = useRef<Array<() => void>>([]);
@@ -69,11 +106,15 @@ export function useMouseController() {
 
   const [mode, setMode] = useState<ConnectionMode>('disconnected');
   const [busy, setBusy] = useState(false);
-  const [savingSection, setSavingSection] = useState<'dpi' | 'rate' | 'power' | null>(null);
+  const [savingSection, setSavingSection] = useState<
+    'dpi' | 'rate' | 'power' | 'sensor' | 'buttons' | null
+  >(null);
   const [deviceInfo, setDeviceInfo] = useState<MouseDeviceInfo | null>(null);
   const [pollingRate, setPollingRate] = useState<PollingRateHz>(1000);
   const [dpi, setDpi] = useState<DpiConfig>(DEFAULT_DPI);
   const [power, setPower] = useState<PowerConfig>(DEFAULT_POWER);
+  const [sensor, setSensor] = useState<SensorConfig>(DEFAULT_SENSOR);
+  const [buttons, setButtons] = useState<ButtonBinding[]>(() => loadSavedButtons());
   const [errorCode, setErrorCode] = useState<MouseErrorCode | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [toastSeq, setToastSeq] = useState(0);
@@ -187,6 +228,13 @@ export function useMouseController() {
 
         const powerReply = await transport.sendCommand(CMD.GET_POWER);
         setPower(parsePower(powerReply));
+
+        try {
+          const sensorReply = await transport.sendCommand(CMD.GET_SENSOR);
+          setSensor(parseSensor(sensorReply));
+        } catch {
+          // Optional on older variants
+        }
       } catch (err) {
         handleError(err);
       } finally {
@@ -414,6 +462,47 @@ export function useMouseController() {
     [clearError, handleError]
   );
 
+  const applySensor = useCallback(
+    async (nextSensor: SensorConfig) => {
+      const t = transportRef.current;
+      if (!t || t.mode === 'disconnected') return;
+      setSavingSection('sensor');
+      clearError();
+      try {
+        await t.sendCommand(CMD.SET_SENSOR, buildSetSensorPayload(nextSensor), true);
+        const verify = await t.sendCommand(CMD.GET_SENSOR);
+        setSensor(parseSensor(verify));
+        setToastSeq((n) => n + 1);
+      } catch (err) {
+        handleError(err);
+      } finally {
+        setSavingSection(null);
+      }
+    },
+    [clearError, handleError]
+  );
+
+  const applyButtons = useCallback(
+    async (nextButtons: ButtonBinding[]) => {
+      const t = transportRef.current;
+      if (!t || t.mode === 'disconnected') return;
+      setSavingSection('buttons');
+      clearError();
+      try {
+        const pkt = buildSetButtonsPacket(nextButtons);
+        await t.sendRawPacket(pkt);
+        setButtons(nextButtons);
+        saveButtons(nextButtons);
+        setToastSeq((n) => n + 1);
+      } catch (err) {
+        handleError(err);
+      } finally {
+        setSavingSection(null);
+      }
+    },
+    [clearError, handleError]
+  );
+
   useEffect(() => {
     return () => {
       void cleanupTransport();
@@ -443,6 +532,8 @@ export function useMouseController() {
       pollingRate,
       dpi,
       power,
+      sensor,
+      buttons,
       errorCode,
       errorDetail,
       toastSeq,
@@ -453,6 +544,8 @@ export function useMouseController() {
     applyPollingRate,
     applyDpi,
     applyPower,
+    applySensor,
+    applyButtons,
     clearError,
   };
 }

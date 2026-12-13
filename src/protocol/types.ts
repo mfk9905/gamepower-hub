@@ -46,6 +46,21 @@ export interface PowerConfig {
   debounceMs: number;
 }
 
+export interface SensorConfig {
+  lodMm: 1 | 2;
+  motionSync: boolean;
+  angleSnap: boolean;
+}
+
+export type ButtonKind = 'mouse' | 'wheel' | 'dpi' | 'media' | 'keyboard' | 'disabled';
+
+export interface ButtonBinding {
+  kind: ButtonKind;
+  b0: number;
+  b1: number;
+  b2: number;
+}
+
 export interface StatusFrame {
   online: boolean;
   battery: number;
@@ -78,6 +93,7 @@ export interface MouseTransport {
   connect(): Promise<ConnectionMode>;
   disconnect(): Promise<void>;
   sendCommand(cmd: number, payload?: Uint8Array, isWrite?: boolean): Promise<Uint8Array>;
+  sendRawPacket?(packet: Uint8Array): Promise<Uint8Array>;
   onStatusFrame(cb: (frame: StatusFrame) => void): () => void;
   onPacketLog(cb: (entry: PacketLogEntry) => void): () => void;
   onDisconnect(cb: () => void): () => void;

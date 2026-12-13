@@ -1282,6 +1282,227 @@ input[type='range'].precision-slider::-moz-range-thumb {
   cursor: not-allowed;
 }
 
+/* Apple / Keychron Sub-tabs */
+.subtab-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-low);
+  border: 1px solid var(--outline-variant);
+  border-radius: 10px;
+  padding: 4px;
+  align-self: flex-start;
+}
+
+.subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.subtab-btn:hover {
+  color: var(--on-surface);
+}
+
+.subtab-btn.active {
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+
+/* Mouse Buttons Remapper */
+.button-map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.button-map-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.button-map-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+}
+
+.button-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.mod-pill-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mod-pill {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-card);
+  color: var(--on-surface-variant);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mod-pill.active {
+  background: var(--surface-high);
+  border-color: var(--primary);
+  color: var(--on-surface);
+}
+
+/* Mouse Lab (Hz + Double-click) */
+.lab-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 1024px) {
+  .lab-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.lab-pad {
+  min-height: 220px;
+  border-radius: 12px;
+  border: 1px dashed var(--outline);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  user-select: none;
+  cursor: crosshair;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.lab-pad:hover,
+.lab-pad.active {
+  border-color: var(--primary);
+  background: var(--surface-low);
+}
+
+.lab-metric-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.lab-metric-box {
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lab-metric-label {
+  font-size: 11px;
+  color: var(--on-surface-variant);
+}
+
+.lab-metric-val {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.hz-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 44px;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+}
+
+.hz-bar {
+  flex: 1;
+  min-width: 3px;
+  background: var(--connected);
+  border-radius: 2px 2px 0 0;
+  opacity: 0.85;
+}
+
+/* Custom Per-Key RGB */
+.paint-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.paint-keycap {
+  position: relative;
+  overflow: hidden;
+}
+
+.paint-keycap-dot {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  height: 3px;
+  border-radius: 999px;
+}
+
+/* Audio Reactive Level Meter */
+.audio-meter-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  overflow: hidden;
+}
+
+.audio-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--connected), var(--charging));
+  transition: width 60ms linear;
+}
+
 /* Modal */
 .modal-backdrop {
   position: fixed;

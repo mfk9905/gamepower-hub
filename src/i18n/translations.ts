@@ -26,6 +26,11 @@ export interface Translations {
     title: string;
     wirelessBadge: string;
     wiredBadge: string;
+    tabs: {
+      performance: string;
+      buttons: string;
+      lab: string;
+    };
     connectTitle: string;
     connectBody: string;
     connectButton: string;
@@ -37,6 +42,41 @@ export interface Translations {
     retry: string;
     savedBanner: string;
     errorPrefix: string;
+  };
+  sensor: {
+    title: string;
+    subtitle: string;
+    lodLabel: string;
+    lodLow: string;
+    lodHigh: string;
+    motionSync: string;
+    motionSyncHint: string;
+    angleSnap: string;
+    angleSnapHint: string;
+  };
+  buttons: {
+    title: string;
+    subtitle: string;
+    resetDefaults: string;
+    keyboardCombo: string;
+    leftRequiredHint: string;
+    names: string[];
+  };
+  lab: {
+    hzTitle: string;
+    hzSubtitle: string;
+    hzPadHint: string;
+    liveHz: string;
+    peakHz: string;
+    avgMs: string;
+    dblTitle: string;
+    dblSubtitle: string;
+    dblPadHint: string;
+    totalClicks: string;
+    minInterval: string;
+    bounceCount: string;
+    bounceWarning: string;
+    reset: string;
   };
   charge: {
     chargingTitle: string;
@@ -81,6 +121,11 @@ export interface Translations {
     layoutBadge: string;
     connectBtn: string;
     disconnectBtn: string;
+    tabs: {
+      lighting: string;
+      customRgb: string;
+      tester: string;
+    };
     testerTitle: string;
     testerSubtitle: string;
     nkroLabel: string;
@@ -108,6 +153,38 @@ export interface Translations {
       slow: string;
       fast: string;
       savedBanner: string;
+    };
+    customRgb: {
+      title: string;
+      subtitle: string;
+      brushColor: string;
+      eraser: string;
+      presetsLabel: string;
+      presetFps: string;
+      presetMoba: string;
+      presetCoding: string;
+      presetWhite: string;
+      presetClear: string;
+      readFromKb: string;
+      applyBtn: string;
+      applying: string;
+      hint: string;
+    };
+    audio: {
+      title: string;
+      subtitle: string;
+      sourceLabel: string;
+      sourceMic: string;
+      sourceTab: string;
+      modeLabel: string;
+      modeBrightness: string;
+      modeColor: string;
+      sensitivityLabel: string;
+      startBtn: string;
+      stopBtn: string;
+      activeBadge: string;
+      levelLabel: string;
+      unsupportedHint: string;
     };
   };
   errors: {
@@ -168,6 +245,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       title: 'GamePower Radus',
       wirelessBadge: '2.4 GHz Kablosuz',
       wiredBadge: 'USB Kablolu',
+      tabs: {
+        performance: 'Performans',
+        buttons: 'Tuşlar',
+        lab: 'Test Laboratuvarı',
+      },
       connectTitle: 'GamePower Radus’u Bağla',
       connectBody:
         'Kablosuz alıcı veya USB kablo ile bağlı farenizi bir kez seçin. Bundan sonra kabloyu takıp çıkardığınızda cihaz otomatik olarak tanınır.',
@@ -182,6 +264,48 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       retry: 'Yenile',
       savedBanner: 'Ayarlar fare belleğine kaydedildi.',
       errorPrefix: 'Hata:',
+    },
+    sensor: {
+      title: 'Sensör Ayarları',
+      subtitle: 'Kalkış mesafesi (LOD) ve takip hassasiyeti',
+      lodLabel: 'Kalkış Mesafesi (LOD)',
+      lodLow: '1 mm (Düşük)',
+      lodHigh: '2 mm (Yüksek)',
+      motionSync: 'Motion Sync',
+      motionSyncHint: 'Sensör okumasını USB bildirimleriyle senkronize eder',
+      angleSnap: 'Angle Snapping',
+      angleSnapHint: 'Yatay/dikey çizgileri düzleştirir (oyunlarda kapalı önerilir)',
+    },
+    buttons: {
+      title: '6 Tuş Ataması',
+      subtitle: 'Farenin üzerindeki tüm fiziksel tuşları özelleştirin (DPI Artır/Azalt dahil)',
+      resetDefaults: 'Varsayılana Dön',
+      keyboardCombo: 'Klavye Kısayolu',
+      leftRequiredHint: 'Güvenlik için en az bir tuş "Sol Tık" olarak kalmalıdır.',
+      names: [
+        '1. Sol Tuş',
+        '2. Sağ Tuş',
+        '3. Orta (Tekerlek)',
+        '4. Geri (Yan Arka)',
+        '5. İleri (Yan Ön)',
+        '6. Üst DPI Tuşu',
+      ],
+    },
+    lab: {
+      hzTitle: 'Canlı Polling Rate Ölçer',
+      hzSubtitle: 'Tarayıcıdaki gerçek raporlama hızını ölçün',
+      hzPadHint: 'Gerçek Hz değerini görmek için fareyi bu alanda daire çizerek hızlıca hareket ettirin',
+      liveHz: 'Anlık Hz',
+      peakHz: 'Tepe Hz',
+      avgMs: 'Ort. Gecikme',
+      dblTitle: 'Switch & Çift Tıklama Testi',
+      dblSubtitle: 'Switchlerde mekanik sekme (double-click) olup olmadığını test edin',
+      dblPadHint: 'Test etmek için bu alana art arda sol / sağ / orta tıklayın',
+      totalClicks: 'Toplam Tık',
+      minInterval: 'En Kısa Ara',
+      bounceCount: 'Şüpheli Sekme (<80ms)',
+      bounceWarning: '80 ms altında çok hızlı ardışık tıklama algılandı!',
+      reset: 'Sıfırla',
     },
     charge: {
       chargingTitle: 'Şarj Oluyor',
@@ -235,6 +359,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       layoutBadge: '62 Tuş · %60',
       connectBtn: 'Klavyeyi Bağla',
       disconnectBtn: 'Bağlantıyı Kes',
+      tabs: {
+        lighting: 'Aydınlatma',
+        customRgb: 'Özel RGB',
+        tester: 'Tuş Testi',
+      },
       testerTitle: 'Canlı Tuş Testi (62 Tuş · %60 Düzen)',
       testerSubtitle: 'Fiziksel klavyeden tuşa basın veya diyagram üzerinden test edin',
       nkroLabel: 'Anlık / Tepe',
@@ -264,6 +393,38 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
         slow: 'Yavaş',
         fast: 'Hızlı',
         savedBanner: 'Aydınlatma ayarı klavyeye uygulandı.',
+      },
+      customRgb: {
+        title: 'Tuş Başına Özel RGB (Per-Key)',
+        subtitle: 'Tuşlara tıklayarak veya sürükleyerek her tuşu ayrı renge boyayın',
+        brushColor: 'Fırça Rengi',
+        eraser: 'Söndür (Silgi)',
+        presetsLabel: 'Hazır Şablonlar',
+        presetFps: 'FPS / WASD',
+        presetMoba: 'MOBA',
+        presetCoding: 'Kodlama',
+        presetWhite: 'Tümünü Beyaz Yap',
+        presetClear: 'Tümünü Söndür',
+        readFromKb: 'Klavyeden Oku',
+        applyBtn: 'Özel RGB’yi Uygula',
+        applying: 'Yazılıyor…',
+        hint: 'Uyguladığınızda klavye otomatik olarak Özel (Mod 16) moduna geçer ve ayarlar klavye belleğine yazılır.',
+      },
+      audio: {
+        title: 'Canlı Müzik / Ses Reaktif Modu',
+        subtitle: 'Müzik veya ortam sesinin ritmine göre klavye aydınlatmasını canlı oynatın',
+        sourceLabel: 'Ses Kaynağı',
+        sourceMic: 'Mikrofon',
+        sourceTab: 'Sekme / Sistem Sesi',
+        modeLabel: 'Tepki Modu',
+        modeBrightness: 'Parlaklık Ritmi',
+        modeColor: 'Parlaklık + Ritim Rengi',
+        sensitivityLabel: 'Hassasiyet',
+        startBtn: 'Ses Modunu Başlat',
+        stopBtn: 'Durdur',
+        activeBadge: 'Canlı Dinleniyor',
+        levelLabel: 'Ses Seviyesi',
+        unsupportedHint: 'Tarayıcı ses yakalama izni reddedildi veya bu ortamda desteklenmiyor.',
       },
     },
     errors: {
@@ -324,6 +485,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       title: 'GamePower Radus',
       wirelessBadge: '2.4 GHz Wireless',
       wiredBadge: 'USB Wired',
+      tabs: {
+        performance: 'Performance',
+        buttons: 'Buttons',
+        lab: 'Test Lab',
+      },
       connectTitle: 'Connect GamePower Radus',
       connectBody:
         'Select your wireless receiver or wired mouse once. Switching between dongle and USB cable will happen automatically.',
@@ -337,6 +503,48 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       retry: 'Refresh',
       savedBanner: 'Settings saved to mouse memory.',
       errorPrefix: 'Error:',
+    },
+    sensor: {
+      title: 'Sensor Tuning',
+      subtitle: 'Lift-off distance (LOD) and tracking precision',
+      lodLabel: 'Lift-Off Distance (LOD)',
+      lodLow: '1 mm (Low)',
+      lodHigh: '2 mm (High)',
+      motionSync: 'Motion Sync',
+      motionSyncHint: 'Synchronizes sensor reads with USB polling intervals',
+      angleSnap: 'Angle Snapping',
+      angleSnapHint: 'Straightens horizontal/vertical lines (recommended off for gaming)',
+    },
+    buttons: {
+      title: '6-Button Remapping',
+      subtitle: 'Customize every physical button on your mouse (including DPI Up/Down)',
+      resetDefaults: 'Restore Defaults',
+      keyboardCombo: 'Keyboard Shortcut',
+      leftRequiredHint: 'At least one button must remain mapped to Left Click.',
+      names: [
+        '1. Left Button',
+        '2. Right Button',
+        '3. Middle (Scroll)',
+        '4. Back (Rear Side)',
+        '5. Forward (Front Side)',
+        '6. Top DPI Button',
+      ],
+    },
+    lab: {
+      hzTitle: 'Live Polling Rate Meter',
+      hzSubtitle: 'Measure actual browser mouse report rate in real time',
+      hzPadHint: 'Move the mouse in fast circles inside this pad to measure peak Hz',
+      liveHz: 'Live Hz',
+      peakHz: 'Peak Hz',
+      avgMs: 'Avg Interval',
+      dblTitle: 'Switch & Double-Click Tester',
+      dblSubtitle: 'Check mechanical switches for unintended double-click bounce',
+      dblPadHint: 'Rapidly click Left / Right / Middle inside this pad to test',
+      totalClicks: 'Total Clicks',
+      minInterval: 'Fastest Gap',
+      bounceCount: 'Bounce (<80ms)',
+      bounceWarning: 'Rapid consecutive click under 80 ms detected!',
+      reset: 'Reset',
     },
     charge: {
       chargingTitle: 'Charging',
@@ -390,6 +598,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       layoutBadge: '62 Keys · 60%',
       connectBtn: 'Connect Keyboard',
       disconnectBtn: 'Disconnect',
+      tabs: {
+        lighting: 'Lighting',
+        customRgb: 'Custom RGB',
+        tester: 'Key Tester',
+      },
       testerTitle: 'Live Key Tester (62-Key · 60% Layout)',
       testerSubtitle: 'Press physical keys or click keys on the diagram to test',
       nkroLabel: 'Live / Peak',
@@ -418,6 +631,38 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
         slow: 'Slow',
         fast: 'Fast',
         savedBanner: 'Lighting effect applied to keyboard.',
+      },
+      customRgb: {
+        title: 'Custom Per-Key RGB',
+        subtitle: 'Click or drag across keys to paint individual colors',
+        brushColor: 'Brush Color',
+        eraser: 'Off (Eraser)',
+        presetsLabel: 'Quick Presets',
+        presetFps: 'FPS / WASD',
+        presetMoba: 'MOBA',
+        presetCoding: 'Coding',
+        presetWhite: 'All White',
+        presetClear: 'Clear All',
+        readFromKb: 'Read from Keyboard',
+        applyBtn: 'Apply Custom RGB',
+        applying: 'Writing…',
+        hint: 'Applying switches your keyboard to Custom (Mode 16) and saves the layout to onboard memory.',
+      },
+      audio: {
+        title: 'Live Music / Audio Reactive Mode',
+        subtitle: 'Sync keyboard lighting brightness & color to live music or microphone audio',
+        sourceLabel: 'Audio Source',
+        sourceMic: 'Microphone',
+        sourceTab: 'Tab / System Audio',
+        modeLabel: 'Reactive Mode',
+        modeBrightness: 'Brightness Pulse',
+        modeColor: 'Brightness + Beat Color',
+        sensitivityLabel: 'Sensitivity',
+        startBtn: 'Start Audio Reactive',
+        stopBtn: 'Stop',
+        activeBadge: 'Listening Live',
+        levelLabel: 'Audio Level',
+        unsupportedHint: 'Audio capture permission was denied or is unsupported here.',
       },
     },
     errors: {

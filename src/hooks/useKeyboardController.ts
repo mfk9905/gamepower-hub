@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LYRA_ROWS } from '../keyboard/lyraLayout';
+import { LYRA_CUSTOM_PRESETS, LYRA_ROWS } from '../keyboard/lyraLayout';
 import {
   DEFAULT_LYRA_LED,
   type LyraDeviceInfo,
@@ -19,6 +19,7 @@ export function useKeyboardController(isActiveView: boolean) {
   const transportRef = useRef<LyraTransport | null>(null);
   const unsubDisconnectRef = useRef<(() => void) | null>(null);
   const pressTimesRef = useRef<Map<string, number>>(new Map());
+  const silentBusyRef = useRef(false);
 
   const [connected, setConnected] = useState(false);
   const [productName, setProductName] = useState<string>('GamePower Lyra 60M');
@@ -26,6 +27,11 @@ export function useKeyboardController(isActiveView: boolean) {
   const [ledEffect, setLedEffect] = useState<LyraLedEffect>(DEFAULT_LYRA_LED);
   const [savingLed, setSavingLed] = useState(false);
   const [ledToastSeq, setLedToastSeq] = useState(0);
+  const [customColors, setCustomColors] = useState<Record<number, string>>(() => ({
+    ...LYRA_CUSTOM_PRESETS.fps,
+  }));
+  const [loadingCustom, setLoadingCustom] = useState(false);
+  const [savingCustom, setSavingCustom] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [activeCodes, setActiveCodes] = useState<Set<string>>(() => new Set());
@@ -52,7 +58,7 @@ export function useKeyboardController(isActiveView: boolean) {
       setDeviceInfo(info);
       setLedEffect(info.led);
     } catch {
-      // Some interfaces may not respond immediately; leave defaults if read fails
+      // Ignore if device is busy or interface differs
     }
   }, []);
 
@@ -120,6 +126,59 @@ export function useKeyboardController(isActiveView: boolean) {
       setSavingLed(false);
     }
   }, []);
+
+  const setLedEffectSilent = useCallback(async (next: LyraLedEffect) => {
+    const t = transportRef.current;
+    if (!t || silentBusyRef.current) return;
+    silentBusyRef.current = true;
+    try {
+      await t.setLedEffect(next);
+      setLedEffect(next);
+    } catch {
+      // Drop transient frame in live audio reactive loop
+    } finally {
+      silentBusyRef.current = false;
+    }
+  }, []);
+
+  const loadCustomColors = useCallback(async () => {
+    const t = transportRef.current;
+    if (!t) return;
+    setLoadingCustom(true);
+    setErrorMsg(null);
+    try {
+      const decoded = await t.readCustomLe();
+      if (Object.keys(decoded).length > 0) {
+        setCustomColors(decoded);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingCustom(false);
+    }
+  }, []);
+
+  const applyCustomColors = useCallback(
+    async (colors: Record<number, string>) => {
+      const t = transportRef.current;
+      if (!t) return;
+      setSavingCustom(true);
+      setErrorMsg(null);
+      try {
+        await t.writeCustomLe(colors);
+        setCustomColors(colors);
+        const confirmed = await t.setLedEffect({ ...ledEffect, mode: 16 });
+        setDeviceInfo(confirmed);
+        setLedEffect(confirmed.led);
+        setLedToastSeq((n) => n + 1);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+      } finally {
+        setSavingCustom(false);
+      }
+    },
+    [ledEffect]
+  );
 
   useEffect(() => {
     if (!LyraTransport.isSupported()) return;
@@ -250,6 +309,9 @@ export function useKeyboardController(isActiveView: boolean) {
     ledEffect,
     savingLed,
     ledToastSeq,
+    customColors,
+    loadingCustom,
+    savingCustom,
     errorMsg,
     activeCodes,
     testedCodes,
@@ -260,6 +322,9 @@ export function useKeyboardController(isActiveView: boolean) {
     disconnect,
     refreshInfo,
     applyLedEffect,
+    setLedEffectSilent,
+    loadCustomColors,
+    applyCustomColors,
     toggleManualTest,
     resetTester,
   };

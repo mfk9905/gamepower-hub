@@ -1,17 +1,22 @@
-import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, MousePointerClick, RefreshCw, Sliders } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ChargingCard } from './components/ChargingCard';
 import { DpiCard } from './components/DpiCard';
 import { KeyboardView } from './components/KeyboardView';
 import { LinuxSetupModal } from './components/LinuxSetupModal';
+import { MouseButtonsCard } from './components/MouseButtonsCard';
+import { MouseLabView } from './components/MouseLabView';
 import { PollingRateCard } from './components/PollingRateCard';
 import { PowerDebounceCard } from './components/PowerDebounceCard';
+import { SensorCard } from './components/SensorCard';
 import { type DeviceTab, Sidebar } from './components/Sidebar';
 import { useKeyboardController } from './hooks/useKeyboardController';
 import { useLauncherBridge } from './hooks/useLauncherBridge';
 import { useMouseController } from './hooks/useMouseController';
 import { type Lang, TRANSLATIONS } from './i18n/translations';
 import { WebHidTransport } from './protocol/webhidTransport';
+
+type RadusTab = 'performance' | 'buttons' | 'lab';
 
 const LANG_STORAGE_KEY = 'gamepower-hub-lang';
 
@@ -28,6 +33,7 @@ function getInitialLang(): Lang {
 export function App() {
   const [lang, setLang] = useState<Lang>(getInitialLang);
   const [activeDevice, setActiveDevice] = useState<DeviceTab>('radus');
+  const [radusTab, setRadusTab] = useState<RadusTab>('performance');
   const [linuxModalOpen, setLinuxModalOpen] = useState(false);
   const [showConfirmed, setShowConfirmed] = useState(false);
 
@@ -159,109 +165,162 @@ export function App() {
                 </div>
               </header>
 
-              {isAsleep && (
-                <div className="banner warn">
-                  <div className="banner-content">
-                    <AlertTriangle size={17} />
-                    <div>
-                      <strong>{t.radus.asleepTitle}: </strong>
-                      <span>{t.radus.asleepBody}</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={mouse.state.busy}
-                    onClick={() => void mouse.refreshAll()}
-                  >
-                    <RefreshCw size={14} />
-                    {t.radus.retry}
-                  </button>
-                </div>
-              )}
+              {/* Apple/Keychron-style Sub-tabs */}
+              <nav className="subtab-bar" aria-label={t.radus.title}>
+                <button
+                  type="button"
+                  className={`subtab-btn ${radusTab === 'performance' ? 'active' : ''}`}
+                  onClick={() => setRadusTab('performance')}
+                >
+                  <Sliders size={14} />
+                  {t.radus.tabs.performance}
+                </button>
+                <button
+                  type="button"
+                  className={`subtab-btn ${radusTab === 'buttons' ? 'active' : ''}`}
+                  onClick={() => setRadusTab('buttons')}
+                >
+                  <MousePointerClick size={14} />
+                  {t.radus.tabs.buttons}
+                </button>
+                <button
+                  type="button"
+                  className={`subtab-btn ${radusTab === 'lab' ? 'active' : ''}`}
+                  onClick={() => setRadusTab('lab')}
+                >
+                  <Activity size={14} />
+                  {t.radus.tabs.lab}
+                </button>
+              </nav>
 
-              {errorMessage && mouse.state.errorCode !== 'ASLEEP' && (
-                <div className="banner error">
-                  <div className="banner-content">
-                    <AlertTriangle size={17} />
-                    <span>
-                      <strong>{t.radus.errorPrefix}</strong> {errorMessage}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {showConfirmed && (
-                <div className="banner ok">
-                  <div className="banner-content">
-                    <CheckCircle2 size={17} />
-                    <span>{t.radus.savedBanner}</span>
-                  </div>
-                </div>
-              )}
-
-              {!isMouseConnected ? (
-                <section className="connect-hero">
-                  <h2>{t.radus.connectTitle}</h2>
-                  <p>{t.radus.connectBody}</p>
-                  <div className="connect-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      disabled={!webHidSupported}
-                      onClick={() => void mouse.connect()}
-                    >
-                      {t.radus.connectButton}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setLinuxModalOpen(true)}
-                    >
-                      {launcher.info?.local &&
-                      launcher.info.os === 'linux' &&
-                      !launcher.info.udevInstalled
-                        ? t.linuxModal.oneClickButton
-                        : t.radus.linuxGuideButton}
-                    </button>
-                  </div>
-                </section>
+              {radusTab === 'lab' ? (
+                <MouseLabView t={t} />
               ) : (
                 <>
-                  {mouse.state.batteryView && (
-                    <ChargingCard view={mouse.state.batteryView} t={t} />
+                  {isAsleep && (
+                    <div className="banner warn">
+                      <div className="banner-content">
+                        <AlertTriangle size={17} />
+                        <div>
+                          <strong>{t.radus.asleepTitle}: </strong>
+                          <span>{t.radus.asleepBody}</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={mouse.state.busy}
+                        onClick={() => void mouse.refreshAll()}
+                      >
+                        <RefreshCw size={14} />
+                        {t.radus.retry}
+                      </button>
+                    </div>
                   )}
 
-                  {mouse.state.deviceInfo && (
-                    <div className="radus-grid">
-                      <DpiCard
-                        dpi={mouse.state.dpi}
-                        deviceInfo={mouse.state.deviceInfo}
-                        saving={mouse.state.savingSection === 'dpi'}
-                        disabled={controlsDisabled}
-                        t={t}
-                        onApply={mouse.applyDpi}
-                      />
-
-                      <div className="right-stack">
-                        <PollingRateCard
-                          currentRate={mouse.state.pollingRate}
-                          supportedRates={mouse.state.deviceInfo.supportedRates}
-                          saving={mouse.state.savingSection === 'rate'}
-                          disabled={controlsDisabled}
-                          t={t}
-                          onSelect={mouse.applyPollingRate}
-                        />
-
-                        <PowerDebounceCard
-                          power={mouse.state.power}
-                          saving={mouse.state.savingSection === 'power'}
-                          disabled={controlsDisabled}
-                          t={t}
-                          onApply={mouse.applyPower}
-                        />
+                  {errorMessage && mouse.state.errorCode !== 'ASLEEP' && (
+                    <div className="banner error">
+                      <div className="banner-content">
+                        <AlertTriangle size={17} />
+                        <span>
+                          <strong>{t.radus.errorPrefix}</strong> {errorMessage}
+                        </span>
                       </div>
                     </div>
+                  )}
+
+                  {showConfirmed && (
+                    <div className="banner ok">
+                      <div className="banner-content">
+                        <CheckCircle2 size={17} />
+                        <span>{t.radus.savedBanner}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {!isMouseConnected ? (
+                    <section className="connect-hero">
+                      <h2>{t.radus.connectTitle}</h2>
+                      <p>{t.radus.connectBody}</p>
+                      <div className="connect-actions">
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={!webHidSupported}
+                          onClick={() => void mouse.connect()}
+                        >
+                          {t.radus.connectButton}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => setLinuxModalOpen(true)}
+                        >
+                          {launcher.info?.local &&
+                          launcher.info.os === 'linux' &&
+                          !launcher.info.udevInstalled
+                            ? t.linuxModal.oneClickButton
+                            : t.radus.linuxGuideButton}
+                        </button>
+                      </div>
+                    </section>
+                  ) : (
+                    <>
+                      {mouse.state.batteryView && (
+                        <ChargingCard view={mouse.state.batteryView} t={t} />
+                      )}
+
+                      {mouse.state.deviceInfo && radusTab === 'performance' && (
+                        <div className="radus-grid">
+                          <DpiCard
+                            dpi={mouse.state.dpi}
+                            deviceInfo={mouse.state.deviceInfo}
+                            saving={mouse.state.savingSection === 'dpi'}
+                            disabled={controlsDisabled}
+                            t={t}
+                            onApply={mouse.applyDpi}
+                          />
+
+                          <div className="right-stack">
+                            <PollingRateCard
+                              currentRate={mouse.state.pollingRate}
+                              supportedRates={mouse.state.deviceInfo.supportedRates}
+                              saving={mouse.state.savingSection === 'rate'}
+                              disabled={controlsDisabled}
+                              t={t}
+                              onSelect={mouse.applyPollingRate}
+                            />
+
+                            <SensorCard
+                              sensor={mouse.state.sensor}
+                              saving={mouse.state.savingSection === 'sensor'}
+                              disabled={controlsDisabled}
+                              t={t}
+                              onApply={mouse.applySensor}
+                            />
+
+                            <PowerDebounceCard
+                              power={mouse.state.power}
+                              saving={mouse.state.savingSection === 'power'}
+                              disabled={controlsDisabled}
+                              t={t}
+                              onApply={mouse.applyPower}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {mouse.state.deviceInfo && radusTab === 'buttons' && (
+                        <MouseButtonsCard
+                          buttons={mouse.state.buttons}
+                          saving={mouse.state.savingSection === 'buttons'}
+                          disabled={controlsDisabled}
+                          lang={lang}
+                          t={t}
+                          onApply={mouse.applyButtons}
+                        />
+                      )}
+                    </>
                   )}
                 </>
               )}
@@ -274,6 +333,9 @@ export function App() {
               ledEffect={keyboard.ledEffect}
               savingLed={keyboard.savingLed}
               ledToastSeq={keyboard.ledToastSeq}
+              customColors={keyboard.customColors}
+              loadingCustom={keyboard.loadingCustom}
+              savingCustom={keyboard.savingCustom}
               errorMsg={keyboard.errorMsg}
               activeCodes={keyboard.activeCodes}
               testedCodes={keyboard.testedCodes}
@@ -286,6 +348,9 @@ export function App() {
               onDisconnect={keyboard.disconnect}
               onRefreshInfo={keyboard.refreshInfo}
               onApplyLedEffect={keyboard.applyLedEffect}
+              onSendLedSilent={keyboard.setLedEffectSilent}
+              onLoadCustomColors={keyboard.loadCustomColors}
+              onApplyCustomColors={keyboard.applyCustomColors}
               onToggleManualTest={keyboard.toggleManualTest}
               onResetTester={keyboard.resetTester}
             />
